@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phase 0 and Phase 1 done 2026-12-24 (findings in section 2a). Phase 2 not started.
+Status: Phases 0, 1 and 2 done (25 tests pass, `Dyland --dump` lists the live sessions). Phase 3 not started.
 
 ## 1. Decisions so far
 
@@ -58,6 +58,15 @@ Status: Phase 0 and Phase 1 done 2026-12-24 (findings in section 2a). Phase 2 no
 - The 12 to 15 s Working-to-Idle quiet window is not needed for Claude Code or Orca, and Codex has explicit events. It is dropped from task 14.
 - Task 9 takes several roots and reads `status` and `name`.
 - Task 10 reads the last task event and depends on task 12 for liveness, so task 12 moves ahead of it.
+
+## 2b. Phase 2 outcome
+
+- Built: `AgentSession`, `ProcessScanner` + `ProcessProvider`, `ClaudeCodeProvider`, `CodexProvider`, `GitResolver`, `OrcaProvider`, `SessionMerge` + `SessionStore`. Tests in `Tests/DylandCoreTests`.
+- `swift run Dyland --dump` prints the merged session list once. Kept as a debugging aid.
+- Cut: the pull request number on a row. It was the only thing that needed `orca worktree list`; branch comes from git and the worktree name from `orca agent list`. Dropping the call halves the cost of every Orca refresh (one CLI call, not two).
+- A stale Claude session file is told apart from a reused pid by comparing the process start time with the file's `startedAt`.
+- Interpreted agents (a `node` or `python` process running a script named `gemini`, `aider`, ...) are matched on the script name from the process arguments.
+- Still unverified: Codex liveness against a real running Codex session, and the tier 2 name table against real gemini, opencode, aider and cursor-agent processes (none were running).
 
 ## 3. Data layer: three approaches
 
@@ -175,7 +184,7 @@ Source: Lead Product Designer consult, 2026-12-24. Sizes in pt.
 **Row** (352 x 42, radius 8, two lines)
 
 - Leading: 22 x 22 monogram badge (radius 6), 2 letters in 10 pt SF Mono Bold. CC Claude Code `#F2C9A0`, CX Codex `#A8E6CF`, OR Orca agent `#9CDCFE`, GM Gemini CLI `#B4C5FF`, OC opencode `#E5E5EA`, AD aider `#C5E1A5`, CU cursor-agent `#D1D1D6`. Accessibility label is the full agent name. No third-party logos.
-- Centre: line 1 repo name (13 pt Semibold, tail truncated) plus optional "· Orca" or PR number (11 pt tertiary). Line 2 Orca worktree title (11.5 pt SF Pro) or git branch (11.5 pt SF Mono), secondary, middle truncated.
+- Centre: line 1 repo name (13 pt Semibold, tail truncated) plus optional "· Orca" (11 pt tertiary). Line 2 Orca worktree title (11.5 pt SF Pro) or git branch (11.5 pt SF Mono), secondary, middle truncated.
 - Trailing (58 wide): line 1 state glyph plus elapsed time in coarse buckets ("<1m", "14m", "2h 05m", never seconds). Line 2 the state word in the state colour.
 - Sort on expand: needs input, working, live, idle, then newest first. Order is frozen while expanded; only badges update in place.
 
