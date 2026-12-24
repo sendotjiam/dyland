@@ -21,16 +21,19 @@ struct IslandView: View {
 
     let model: IslandModel
     let store: SessionStore
+    let metrics: MetricsStore
     let onBandClick: () -> Void
     let onSelect: (AgentSession) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let expanded = model.isExpanded
         let sessions = store.sessions
         let shape = expanded
-            ? IslandLayout.expanded(notch: model.notch, sessionCount: sessions.count)
+            ? IslandLayout.expanded(notch: model.notch, sessionCount: sessions.count,
+                                    footer: IslandLayout.footerHeight)
             : IslandLayout.collapsed(notch: model.notch, rightEarShown: model.rightEarShown)
         let outline = IslandShape(radius: expanded ? 16 : 10)
 
@@ -39,6 +42,11 @@ struct IslandView: View {
             if expanded, !sessions.isEmpty {
                 list(sessions)
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+            if expanded {
+                if sessions.isEmpty { Color.clear.frame(height: IslandLayout.emptySpacer) }
+                MetricsView(metrics: metrics)
+                    .transition(.opacity)
             }
         }
         .frame(width: shape.width, height: shape.height, alignment: .top)
@@ -59,8 +67,22 @@ struct IslandView: View {
         // wider one cannot push the other out of place.
         let zone = max(0, shape.maxX - model.notch.width)
         return HStack(spacing: 0) {
-            // Left of the notch. The runner goes here.
-            Color.clear.frame(width: -shape.minX)
+            // Left of the notch: the runner, 8 pt clear of the notch whether open or closed.
+            // With Reduce Motion on, the CPU load as a number takes its place.
+            Group {
+                if reduceMotion {
+                    Text("\(Int((metrics.cpu * 100).rounded()))%")
+                        .font(.system(size: 11, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Tokens.textPrimary)
+                        .fixedSize()
+                } else {
+                    RunnerView(cadence: metrics.cadence)
+                }
+            }
+            .padding(.trailing, 8)
+            .frame(width: -shape.minX, alignment: .trailing)
+            .accessibilityHidden(true)
             // The notch itself: nothing drawn here can be seen.
             Color.clear.frame(width: model.notch.width)
             ZStack {

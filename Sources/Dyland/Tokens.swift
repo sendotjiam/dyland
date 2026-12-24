@@ -10,6 +10,7 @@ enum Tokens {
     static let badge = Color.white.opacity(0.09)
     static let badgeStroke = Color.white.opacity(0.15)
     static let rim = Color.white.opacity(0.12)
+    static let divider = Color.white.opacity(0.08)
     static let rimHighContrast = Color.white.opacity(0.26)
     static let textPrimary = Color.white
     static let textSecondary = Color.white.opacity(0.64)

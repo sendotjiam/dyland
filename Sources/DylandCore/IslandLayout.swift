@@ -14,6 +14,8 @@ public enum IslandLayout {
     public static let listTop: CGFloat = 4
     public static let listBottom: CGFloat = 6
     public static let listSide: CGFloat = 8
+    /// Height of the CPU and GPU strip at the foot of the open card.
+    public static let footerHeight: CGFloat = 36
     /// Height of the card below the notch band when there are no sessions.
     public static let emptySpacer: CGFloat = 2
     /// How far outside the open card the pointer may stray before it counts as leaving.

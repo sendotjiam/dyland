@@ -78,13 +78,19 @@ final class GlyphView: NSView {
 
         shape.removeAnimation(forKey: "pulse")
         if let pulse, pulses, window != nil {
-            let animation = CABasicAnimation(keyPath: "opacity")
-            animation.fromValue = 1
-            animation.toValue = pulse.low
-            animation.duration = pulse.period / 2
-            animation.autoreverses = true
+            // Stepped, not smooth. A smoothly interpolated opacity makes the window server
+            // recomposite on every display frame, which measured at about a fifth of a core
+            // on a 120 Hz display. Twelve steps per cycle look the same at this size and
+            // cost nothing measurable.
+            let steps = 12
+            let animation = CAKeyframeAnimation(keyPath: "opacity")
+            animation.values = (0..<steps).map { step -> Float in
+                let wave = (1 + cos(2 * Float.pi * Float(step) / Float(steps))) / 2
+                return pulse.low + (1 - pulse.low) * wave
+            }
+            animation.calculationMode = .discrete
+            animation.duration = pulse.period
             animation.repeatCount = .infinity
-            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             shape.add(animation, forKey: "pulse")
         }
     }

@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phases 0 to 5 built (44 tests pass). Pointer interaction and the final jump still need a hands-on check (sections 2d and 2e). Phase 6 not started.
+Status: Phases 0 to 6 built (57 tests pass). Pointer interaction, the jump and the load readouts still need a hands-on check (sections 2d to 2f). Phase 7 not started.
 
 ## 1. Decisions so far
 
@@ -95,6 +95,18 @@ Status: Phases 0 to 5 built (44 tests pass). Pointer interaction and the final j
 - Apps are brought forward with `NSWorkspace.openApplication`, which works from an app that is not itself active.
 - Checked: `Dyland --dump` shows the target for every live session (five Orca worktrees, three resolved to the Claude app). `orca worktree activate` with the repo selector returned `activated: true`; the folder selector resolves in `orca worktree show`.
 - Not checked: the click itself bringing the target app forward, and activation through a folder selector.
+
+## 2f. Phase 6 outcome
+
+- Built: `SystemLoad.swift` (`CPUSampler`, `GPUSampler`, `MetricsHistory`, `RunnerCadence`, `MetricsStore`) and `StriderPoses.swift` in the core, all tested; `RunnerView` and `MetricsView` in the app.
+- CPU comes from `host_statistics` (whole-machine total), not `host_processor_info`: per-core figures were cut, so the simpler call is enough.
+- GPU is sampled all the time, not only while the card is open: one read costs 0.07 ms, and it keeps the sparkline continuous.
+- The runner is six poses drawn in code (a head and three strokes), played by a Core Animation keyframe animation. Speed, lean and the amber tint follow `RunnerCadence`.
+- With Reduce Motion on, the CPU load as a number replaces the runner inside the same 36 pt ear, not a wider 42 pt one.
+- Measured on the release build, collapsed, 60 s: 0.32% CPU, 15 MB.
+- WindowServer cost. With the first version running, WindowServer used about 19% more of a core (three rounds: 15 s against 9 s of CPU per 30 s). The cause was the smooth opacity pulse of the working glyph, which forced a recomposite on every display frame; the runner cost nothing measurable. The pulse is now twelve discrete steps per cycle, and WindowServer is back within noise of the baseline (19.8 s against 17.5 s per 60 s, on a Mac that was playing video).
+- Seen in screenshots: the runner animating and leaning in the left ear; the footer with CPU and GPU values and sparklines under the session list.
+- Not checked: readouts against Activity Monitor under a steady load, the runner speeding up under load, and the amber state at 85% for 5 s.
 
 ## 3. Data layer: three approaches
 

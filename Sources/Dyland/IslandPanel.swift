@@ -75,6 +75,7 @@ final class IslandController {
     private let panel = IslandPanel()
     private let model = IslandModel()
     private let store: SessionStore
+    private let metrics = MetricsStore()
     private let git = GitResolver()
     private var trigger = ExpandTrigger()
     private var notch: CGRect?
@@ -98,7 +99,7 @@ final class IslandController {
             gitInfo: { await git.info(for: $0) })
 
         let view = IslandView(
-            model: model, store: store,
+            model: model, store: store, metrics: metrics,
             onBandClick: { [weak self] in self?.update { $0.click() } },
             onSelect: { [weak self] session in self?.select(session) })
         let hosting = IslandHostingView(rootView: view)
@@ -124,6 +125,7 @@ final class IslandController {
         place()
         observeSessions()
         store.start(expanded: false)
+        metrics.start(expanded: false)
         if startExpanded { update { $0.click() } }
     }
 
@@ -144,7 +146,8 @@ final class IslandController {
     }
 
     private var cardRect: CGRect {
-        IslandLayout.expanded(notch: model.notch, sessionCount: store.sessions.count)
+        IslandLayout.expanded(notch: model.notch, sessionCount: store.sessions.count,
+                              footer: IslandLayout.footerHeight)
     }
 
     /// Sizes the panel for what it currently has to show. The frame changes in one step,
@@ -265,6 +268,7 @@ final class IslandController {
         updatePanelFrame()
         // Rows hold their places while the card is open, so one cannot move from under a click.
         store.freezeOrder = true
+        metrics.start(expanded: true)
         Task {
             await git.invalidate()
             store.start(expanded: true)
@@ -292,6 +296,7 @@ final class IslandController {
         escapeMonitor = nil
         store.freezeOrder = false
         store.collapse()
+        metrics.start(expanded: false)
         if panel.isKeyWindow {
             // Taking a key window off screen hands the keyboard back to the front app.
             panel.orderOut(nil)
