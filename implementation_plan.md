@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phases 0 to 6 built (57 tests pass). Pointer interaction, the jump and the load readouts still need a hands-on check (sections 2d to 2f). Phase 7 not started.
+Status: all seven phases built (57 tests pass, weight budget met). Acceptance is partly open: the items in section 2g marked "needs a person" have not been checked.
 
 ## 1. Decisions so far
 
@@ -107,6 +107,37 @@ Status: Phases 0 to 6 built (57 tests pass). Pointer interaction, the jump and t
 - WindowServer cost. With the first version running, WindowServer used about 19% more of a core (three rounds: 15 s against 9 s of CPU per 30 s). The cause was the smooth opacity pulse of the working glyph, which forced a recomposite on every display frame; the runner cost nothing measurable. The pulse is now twelve discrete steps per cycle, and WindowServer is back within noise of the baseline (19.8 s against 17.5 s per 60 s, on a Mac that was playing video).
 - Seen in screenshots: the runner animating and leaning in the left ear; the footer with CPU and GPU values and sparklines under the session list.
 - Not checked: readouts against Activity Monitor under a steady load, the runner speeding up under load, and the amber state at 85% for 5 s.
+
+## 2g. Phase 7 outcome and acceptance pass
+
+Built: pause of all polling and sampling while the island is hidden (no notched display, or the display asleep); a guard against a second running copy; `scripts/bundle.sh` and `scripts/Info.plist`; `README.md`.
+
+Cut: the directory watch on `~/.claude/sessions`. Reading that folder costs 0.75 ms every 5 s, so a watch would save nothing measurable and only shorten the delay before a new session appears.
+
+The bundle script overwrites `build/Dyland.app` in place and does not delete the old one first.
+
+| # | Definition of Done | Result |
+| :--- | :--- | :--- |
+| 1 | `swift test` passes | Pass: 57 tests |
+| 2 | Pill on the notch, 221 wide with no sessions, 265 with sessions, nothing on external displays | Pass for position and both widths (window list and screenshots). External display: needs a person |
+| 3 | Claude Code and Codex sessions appear and disappear within 5 s with repo and branch | Pass for Claude Code (live sessions listed correctly, an ended one dropped). Codex: needs a running Codex session |
+| 4 | An Orca session appears once, with its worktree name | Pass: five Orca-hosted sessions, each listed once |
+| 5 | Clicking a row brings the app or worktree forward | Targets resolve and the Orca command works. The click itself: needs a person |
+| 6 | Readouts within 5 points of the system's; runner speeds up under load | CPU pass: within 2 points of `top`, idle and under a 4-core load (66% against 69%, 69% against 71%). GPU: instantaneous readings a few points apart from `ioreg`. Runner speed: needs a person |
+| 7 | Budgets: CPU under 1%, memory under 40 MB, at most 2 child processes per 30 s | Pass: 0.47% CPU and 15 MB over a minute, 2 child processes in 62 s. WindowServer within noise of its baseline |
+
+Needs a person, collected from sections 2c to 2f:
+
+- hover to open, leaving to close, sweeping past without opening
+- click to pin, Escape, click outside
+- row highlight, row click and the jump
+- click-through beside the open card
+- the 8 pt clearance beside the physical notch
+- switching Spaces, a fullscreen app, plugging in an external display
+- VoiceOver, Reduce Motion, Increase Contrast
+- the runner speeding up and turning amber under load
+- a Codex session, and any of gemini, opencode, aider or cursor-agent
+- adding `build/Dyland.app` as a Login Item
 
 ## 3. Data layer: three approaches
 

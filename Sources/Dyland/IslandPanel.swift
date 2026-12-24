@@ -84,6 +84,8 @@ final class IslandController {
     /// True while the panel is wide enough for the right ear, including while it slides.
     private var panelHasEar = false
     private var deadlineWork: DispatchWorkItem?
+    /// True while the providers and samplers are running: only while the island can be seen.
+    private var isRunning = false
     private var outsideClickMonitor: Any?
     private var escapeMonitor: Any?
 
@@ -122,10 +124,17 @@ final class IslandController {
             MainActor.assumeIsolated { self?.update { $0.dismiss() } }
         }
 
-        place()
+        // Nothing to show while the display sleeps, so do no work until it wakes.
+        for (name, awake) in [(NSWorkspace.screensDidSleepNotification, false),
+                              (NSWorkspace.screensDidWakeNotification, true)] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.setRunning(awake && self?.notch != nil) }
+            }
+        }
+
         observeSessions()
-        store.start(expanded: false)
-        metrics.start(expanded: false)
+        place()
         if startExpanded { update { $0.click() } }
     }
 
@@ -136,13 +145,30 @@ final class IslandController {
         notch = NSScreen.screens.lazy.compactMap(\.notchRect).first
         guard let notch else {
             print("No notched display; island hidden")
+            update { $0.dismiss() }
             panel.orderOut(nil)
+            setRunning(false)
             return
         }
         model.notch = notch.size
         updatePanelFrame()
         print("Notch \(notch), island \(panel.frame)")
         panel.orderFrontRegardless()
+        setRunning(true)
+    }
+
+    /// Starts or stops all polling and sampling. With the island out of sight (no notched
+    /// display, or the display asleep) the app does nothing until it is needed again.
+    private func setRunning(_ running: Bool) {
+        guard running != isRunning else { return }
+        isRunning = running
+        if running {
+            store.start(expanded: trigger.isExpanded)
+            metrics.start(expanded: trigger.isExpanded)
+        } else {
+            store.stop()
+            metrics.stop()
+        }
     }
 
     private var cardRect: CGRect {

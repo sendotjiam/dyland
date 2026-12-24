@@ -21,6 +21,17 @@ if CommandLine.arguments.contains("--dump") {
         ]
         print(fields.joined(separator: "\t"))
     }
+    // One second of load, as the footer would show it.
+    let metrics = MetricsStore()
+    try? await Task.sleep(for: .seconds(1))
+    metrics.sample(elapsed: 1)
+    print("CPU \(Int((metrics.cpu * 100).rounded()))%  GPU \(metrics.gpu.map { "\(Int(($0 * 100).rounded()))%" } ?? "n/a")")
+    exit(0)
+}
+
+// A second copy would draw a second island on top of the first.
+if ProcessScanner.scan(names: ["Dyland"]).count > 1 {
+    print("Dyland is already running")
     exit(0)
 }
 

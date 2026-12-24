@@ -1,0 +1,15 @@
+#!/bin/sh
+# Builds the release binary and wraps it in build/Dyland.app, so it can be opened like
+# any app and added under System Settings > General > Login Items.
+# The bundle holds two files, so a rebuild overwrites them in place.
+set -eu
+cd "$(dirname "$0")/.."
+
+swift build -c release
+app=build/Dyland.app
+mkdir -p "$app/Contents/MacOS"
+cp .build/release/Dyland "$app/Contents/MacOS/Dyland"
+cp scripts/Info.plist "$app/Contents/Info.plist"
+# An ad hoc signature is enough to run on this Mac.
+codesign --force --sign - "$app"
+echo "Built $app"
