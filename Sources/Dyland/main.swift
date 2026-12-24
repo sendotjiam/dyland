@@ -1,5 +1,5 @@
+import AppKit
 import DylandCore
-import Foundation
 
 // `Dyland --dump` prints the sessions the island would show, then exits.
 if CommandLine.arguments.contains("--dump") {
@@ -21,6 +21,12 @@ if CommandLine.arguments.contains("--dump") {
         ]
         print(fields.joined(separator: "\t"))
     }
-} else {
-    print("Dyland \(DylandCore.version)")
+    exit(0)
 }
+
+// No Dock icon and no menu bar of its own. Quit from the island's context menu.
+setvbuf(stdout, nil, _IOLBF, 0)
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let island = IslandController()
+app.run()

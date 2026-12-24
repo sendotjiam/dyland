@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phases 0, 1 and 2 done (25 tests pass, `Dyland --dump` lists the live sessions). Phase 3 not started.
+Status: Phases 0 to 3 done (28 tests pass; the panel sits on the notch). Phase 4 not started.
 
 ## 1. Decisions so far
 
@@ -67,6 +67,13 @@ Status: Phases 0, 1 and 2 done (25 tests pass, `Dyland --dump` lists the live se
 - A stale Claude session file is told apart from a reused pid by comparing the process start time with the file's `startedAt`.
 - Interpreted agents (a `node` or `python` process running a script named `gemini`, `aider`, ...) are matched on the script name from the process arguments.
 - Still unverified: Codex liveness against a real running Codex session, and the tier 2 name table against real gemini, opencode, aider and cursor-agent processes (none were running).
+
+## 2c. Phase 3 outcome
+
+- Built: `NotchGeometry` (pure, tested), `IslandPanel`, `IslandController`, app entry in `main.swift`.
+- Measured at launch: notch 185 x 32 at x 663.5, island 265 x 32 at x 627.5. Window layer 26, above the menu bar (24). No Dock icon. The front app kept focus.
+- Quit is a right-click menu on the island ("Quit Dyland"), not Cmd+Q: an app with no menu bar and no key window never receives Cmd+Q.
+- Not checked yet, all need a person at the screen: the 8 pt clearance beside the physical notch, the right-click Quit, presence on every Space, behaviour over a fullscreen app, and plugging or unplugging an external display.
 
 ## 3. Data layer: three approaches
 
