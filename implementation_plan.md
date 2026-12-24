@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phases 0 to 3 done (28 tests pass; the panel sits on the notch). Phase 4 not started.
+Status: Phases 0 to 4 built (43 tests pass). Phase 4's pointer interaction still needs a hands-on check (section 2d). Phase 5 not started.
 
 ## 1. Decisions so far
 
@@ -74,6 +74,18 @@ Status: Phases 0 to 3 done (28 tests pass; the panel sits on the notch). Phase 4
 - Measured at launch: notch 185 x 32 at x 663.5, island 265 x 32 at x 627.5. Window layer 26, above the menu bar (24). No Dock icon. The front app kept focus.
 - Quit is a right-click menu on the island ("Quit Dyland"), not Cmd+Q: an app with no menu bar and no key window never receives Cmd+Q.
 - Not checked yet, all need a person at the screen: the 8 pt clearance beside the physical notch, the right-click Quit, presence on every Space, behaviour over a fullscreen app, and plugging or unplugging an external display.
+
+## 2d. Phase 4 outcome
+
+- Built: `ExpandTrigger`, `IslandLayout`, `SessionPresentation` (pure, tested); `Tokens`, `StateGlyph`, `SessionRow`, `IslandView`, and the controller in `IslandPanel.swift`.
+- `swift run Dyland --expanded` starts with the card pinned open, for looking at it without a pointer.
+- Seen in screenshots: collapsed pill 265 x 32 with glyph and count in the right ear; open card 368 wide with two-line rows at the specified offsets, summary in the right wing, sixth row peeking.
+- Measured on the release build, collapsed, over 60 s: 0.33% CPU, 15 MB memory footprint. Both inside the section 4a budget.
+- The first measurement was 2.4% CPU. Cause: naming all of the Mac's roughly 1,900 processes twice every 5 s. Fix: the scanner remembers what each pid is and looks up only new pids, with a full rebuild every 30 s to catch a process that replaced its program. An agent started through a wrapper script can therefore take up to 30 s to appear.
+- State glyphs are Core Animation layers, so the pulse of a working session costs this process nothing.
+- Deviations from section 4b: no blur in the content fade (it needs an offscreen pass); corners are circular arcs, not continuous curves; the runner will stay at the same spot beside the notch when the card opens, not move to the outer edge of the wing.
+- The mouse-button guard stands in for the menu-tracking guard: hover does not open the island while a button is held. A menu opened by click and left open in another app is not detected.
+- Not checked, all need a pointer on the real screen: hover dwell and exit grace, click to pin, row click, click outside, Escape, row highlight under the pointer, click-through on the transparent margin around the open card, VoiceOver, Reduce Motion, Increase Contrast.
 
 ## 3. Data layer: three approaches
 

@@ -34,16 +34,28 @@ import Testing
         #expect(!ProcessScanner.isAlive(pid: 999_999, sessionStartedAt: nil))
     }
 
-    @Test func matchesScriptsRunByAnInterpreter() {
-        #expect(ProcessScanner.match(executable: "/usr/local/bin/aider", arguments: [], names: ["aider"]) == "aider")
-        #expect(ProcessScanner.match(executable: "/opt/homebrew/bin/node",
-                                     arguments: ["node", "--no-warnings", "/opt/homebrew/bin/gemini", "chat"],
-                                     names: ["gemini"]) == "gemini")
-        #expect(ProcessScanner.match(executable: "/usr/bin/python3.12",
-                                     arguments: ["python3.12", "/Users/dev/.venv/bin/aider.py"],
-                                     names: ["aider"]) == "aider")
-        #expect(ProcessScanner.match(executable: "/opt/homebrew/bin/node",
-                                     arguments: ["node", "server.js", "gemini"], names: ["gemini"]) == nil)
-        #expect(ProcessScanner.match(executable: "/bin/zsh", arguments: ["zsh", "gemini"], names: ["gemini"]) == nil)
+    @Test func namesScriptsRunByAnInterpreter() {
+        #expect(ProcessScanner.identity(executable: "/usr/local/bin/aider", arguments: []) == "aider")
+        #expect(ProcessScanner.identity(executable: "/opt/homebrew/bin/node",
+                                        arguments: ["node", "--no-warnings", "/opt/homebrew/bin/gemini", "chat"]) == "gemini")
+        #expect(ProcessScanner.identity(executable: "/usr/bin/python3.12",
+                                        arguments: ["python3.12", "/Users/dev/.venv/bin/aider.py"]) == "aider")
+        // Only the script counts, not a later argument, and only for interpreters.
+        #expect(ProcessScanner.identity(executable: "/opt/homebrew/bin/node",
+                                        arguments: ["node", "server.js", "gemini"]) == "server")
+        #expect(ProcessScanner.identity(executable: "/bin/zsh", arguments: ["zsh", "gemini"]) == "zsh")
+        #expect(ProcessScanner.identity(executable: "/opt/homebrew/bin/node", arguments: ["node"]) == "node")
+    }
+
+    @Test func processesStartedAfterAScanAreFound() throws {
+        _ = ProcessScanner.scan(names: ["sleep"])   // fills the cache
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        process.arguments = ["30"]
+        try process.run()
+        #expect(ProcessScanner.scan(names: ["sleep"]).contains { $0.pid == process.processIdentifier })
+        process.terminate()
+        process.waitUntilExit()
+        #expect(!ProcessScanner.scan(names: ["sleep"]).contains { $0.pid == process.processIdentifier })
     }
 }

@@ -115,6 +115,11 @@ public final class SessionStore {
         }
     }
 
+    /// Switches the running loops back to their collapsed intervals without refreshing now.
+    public func collapse() {
+        isExpanded = false
+    }
+
     public func stop() {
         tasks.forEach { $0.cancel() }
         tasks = []

@@ -11,9 +11,6 @@ import Testing
         let notch = try #require(NotchGeometry.notchRect(screenFrame: screen, safeAreaTop: 32,
                                                          leftAreaWidth: 663.5, rightAreaWidth: 663.5))
         #expect(notch == CGRect(x: 663.5, y: 950, width: 185, height: 32))
-        #expect(NotchGeometry.pillFrame(notch: notch, leftEar: 36, rightEar: 44)
-                == CGRect(x: 627.5, y: 950, width: 265, height: 32))
-        #expect(NotchGeometry.pillFrame(notch: notch, leftEar: 36, rightEar: 0).width == 221)
     }
 
     @Test func screenOffsetInAMultiDisplayLayout() throws {

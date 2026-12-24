@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import os
 
 /// A running process that matched a name table.
 public struct ProcessEntry: Sendable, Equatable {
@@ -16,34 +17,61 @@ public enum ProcessScanner {
     /// Interpreters whose script argument, not their own name, identifies the agent.
     static let interpreters: Set<String> = ["node", "bun", "deno", "python", "Python"]
 
+    /// What each pid is, remembered between scans. Naming a process costs a system call
+    /// and an allocation, and a Mac runs a couple of thousand processes, so only pids
+    /// that are new since the last scan are looked up.
+    private struct Cache {
+        var identities: [Int32: String] = [:]
+        var rebuiltAt: TimeInterval = 0
+    }
+    private static let cache = OSAllocatedUnfairLock(initialState: Cache())
+    /// A process can replace its program without changing pid (a wrapper script that
+    /// `exec`s the agent), so everything is looked up afresh this often.
+    static let rebuildInterval: TimeInterval = 30
+
     /// Processes whose executable, or interpreter script, is named in `names`.
     /// A match whose parent matched the same name is a helper and is left out.
     public static func scan(names: Set<String>) -> [ProcessEntry] {
-        var found: [ProcessEntry] = []
-        for pid in allPIDs() {
-            guard let path = executablePath(pid) else { continue }
-            let base = (path as NSString).lastPathComponent
-            let isInterpreter = interpreters.contains(base) || base.hasPrefix("python")
-            guard names.contains(base) || isInterpreter else { continue }
-            guard let name = match(executable: path, arguments: isInterpreter ? arguments(pid) : [], names: names),
-                  let info = bsdInfo(pid) else { continue }
-            found.append(ProcessEntry(
+        let matches = identities().filter { names.contains($0.value) }
+        let found = matches.compactMap { pid, name -> ProcessEntry? in
+            guard let info = bsdInfo(pid) else { return nil }
+            return ProcessEntry(
                 pid: pid, parentPID: Int32(info.pbi_ppid), name: name, cwd: workingDirectory(pid),
-                startedAt: Date(timeIntervalSince1970: Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1e6)))
+                startedAt: Date(timeIntervalSince1970: Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1e6))
         }
-        let byPID = Dictionary(uniqueKeysWithValues: found.map { ($0.pid, $0.name) })
-        return found.filter { byPID[$0.parentPID] != $0.name }
+        return found.filter { matches[$0.parentPID] != $0.name }
     }
 
-    /// The table name a process matches, or nil.
-    static func match(executable: String, arguments: [String], names: Set<String>) -> String? {
+    /// The identity of every running process.
+    static func identities() -> [Int32: String] {
+        let pids = allPIDs()
+        let now = ProcessInfo.processInfo.systemUptime
+        return cache.withLock { cache in
+            if now - cache.rebuiltAt > rebuildInterval {
+                cache.identities.removeAll(keepingCapacity: true)
+                cache.rebuiltAt = now
+            } else {
+                let live = Set(pids)
+                cache.identities = cache.identities.filter { live.contains($0.key) }
+            }
+            for pid in pids where cache.identities[pid] == nil {
+                guard let path = executablePath(pid) else { continue }
+                let base = (path as NSString).lastPathComponent
+                let isInterpreter = interpreters.contains(base) || base.hasPrefix("python")
+                cache.identities[pid] = identity(executable: path, arguments: isInterpreter ? arguments(pid) : [])
+            }
+            return cache.identities
+        }
+    }
+
+    /// What a process is: its executable's name, or for an interpreter the name of the
+    /// script it runs (`node /opt/homebrew/bin/gemini` is "gemini").
+    static func identity(executable: String, arguments: [String]) -> String {
         let base = (executable as NSString).lastPathComponent
-        if names.contains(base) { return base }
-        guard interpreters.contains(base) || base.hasPrefix("python") else { return nil }
-        // The script is the first argument after argv[0] that is not a flag.
-        guard let script = arguments.dropFirst().first(where: { !$0.hasPrefix("-") }) else { return nil }
-        let name = ((script as NSString).lastPathComponent as NSString).deletingPathExtension
-        return names.contains(name) ? name : nil
+        guard interpreters.contains(base) || base.hasPrefix("python"),
+              // The script is the first argument after argv[0] that is not a flag.
+              let script = arguments.dropFirst().first(where: { !$0.hasPrefix("-") }) else { return base }
+        return ((script as NSString).lastPathComponent as NSString).deletingPathExtension
     }
 
     /// True if `pid` exists and, when the session's start time is known, the process

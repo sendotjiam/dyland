@@ -28,5 +28,6 @@ if CommandLine.arguments.contains("--dump") {
 setvbuf(stdout, nil, _IOLBF, 0)
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let island = IslandController()
+// `--expanded` starts with the card pinned open, for looking at it without a pointer.
+let island = IslandController(startExpanded: CommandLine.arguments.contains("--expanded"))
 app.run()

@@ -12,10 +12,4 @@ public enum NotchGeometry {
         return CGRect(x: screenFrame.minX + leftAreaWidth, y: screenFrame.maxY - safeAreaTop,
                       width: width, height: safeAreaTop)
     }
-
-    /// The collapsed island: the notch plus an ear of the given width on each side.
-    public static func pillFrame(notch: CGRect, leftEar: CGFloat, rightEar: CGFloat) -> CGRect {
-        CGRect(x: notch.minX - leftEar, y: notch.minY,
-               width: leftEar + notch.width + rightEar, height: notch.height)
-    }
 }
