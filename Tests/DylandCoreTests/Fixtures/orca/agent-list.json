@@ -1,0 +1,80 @@
+{
+ "id": "00000000-0000-4000-8000-0000000000aa",
+ "ok": true,
+ "result": {
+  "agents": [
+   {
+    "orcaSessionId": "a0000000-0000-4000-8000-000000000001",
+    "kind": "chat",
+    "agent": "claude",
+    "state": "working",
+    "worktreeId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa::/Users/dev/code/alpha",
+    "workspace": "main",
+    "repo": "alpha",
+    "hostId": "local",
+    "paneKey": "structured-agent-session-a0000000-0000-4000-8000-000000000001:00000000",
+    "title": "Add offline mode",
+    "lastAssistantMessage": "Redacted.",
+    "updatedAt": 1798131046057
+   },
+   {
+    "orcaSessionId": "a0000000-0000-4000-8000-000000000002",
+    "kind": "chat",
+    "agent": "codex",
+    "state": "waiting",
+    "worktreeId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa::/Users/dev/orca/workspaces/alpha/rail-data",
+    "workspace": "rail-data",
+    "repo": "alpha",
+    "hostId": "local",
+    "paneKey": "structured-agent-session-a0000000-0000-4000-8000-000000000002:00000000",
+    "title": "Import station data",
+    "lastAssistantMessage": "Redacted.",
+    "updatedAt": 1798130983819
+   },
+   {
+    "orcaSessionId": "a0000000-0000-4000-8000-000000000003",
+    "kind": "chat",
+    "agent": "claude",
+    "state": "blocked",
+    "worktreeId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa::/Users/dev/orca/workspaces/alpha/rail-data",
+    "workspace": "rail-data",
+    "repo": "alpha",
+    "hostId": "local",
+    "paneKey": "structured-agent-session-a0000000-0000-4000-8000-000000000003:00000000",
+    "title": "Review importer",
+    "lastAssistantMessage": "Redacted.",
+    "updatedAt": 1798130983000
+   },
+   {
+    "orcaSessionId": "a0000000-0000-4000-8000-000000000004",
+    "kind": "chat",
+    "agent": "antigravity",
+    "state": "done",
+    "worktreeId": "folder:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "workspace": "Design notes",
+    "repo": null,
+    "hostId": "local",
+    "paneKey": "structured-agent-session-a0000000-0000-4000-8000-000000000004:00000000",
+    "title": "Design notes",
+    "lastAssistantMessage": "Redacted.",
+    "updatedAt": 1798130900000
+   },
+   {
+    "orcaSessionId": "a0000000-0000-4000-8000-000000000005",
+    "kind": "chat",
+    "agent": "codex",
+    "state": "done",
+    "worktreeId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa::/Users/dev/code/alpha",
+    "workspace": "main",
+    "repo": "alpha",
+    "hostId": "local",
+    "paneKey": "structured-agent-session-a0000000-0000-4000-8000-000000000005:00000000",
+    "title": "Old chat",
+    "lastAssistantMessage": "Redacted.",
+    "updatedAt": 1795851924387
+   }
+  ],
+  "truncated": false,
+  "hostScope": "local"
+ }
+}

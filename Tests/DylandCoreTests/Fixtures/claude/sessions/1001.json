@@ -1,0 +1,24 @@
+{
+ "pid": 1001,
+ "sessionId": "11111111-1111-4111-8111-111111111111",
+ "cwd": "/Users/dev/code/alpha",
+ "startedAt": 1798097439037,
+ "procStart": "Thu Dec 24 07:30:38 2026",
+ "version": "2.1.355",
+ "peerProtocol": 1,
+ "peerFeatures": [
+  "notify_idle"
+ ],
+ "kind": "interactive",
+ "entrypoint": "orca",
+ "hostSessionId": "local_00000000-0000-0000-0000-000000000001",
+ "pidDomain": "darwin",
+ "asksForConvertedSkills": null,
+ "messagingSocketPath": "/tmp/cc-socks/1001.sock",
+ "name": "Add offline mode",
+ "nameSince": 1798097439037,
+ "updatedAt": 1798098156982,
+ "status": "busy",
+ "statusUpdatedAt": 1798098156982,
+ "promptedAt": 1798098150835
+}
