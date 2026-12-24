@@ -2,7 +2,7 @@
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
-Status: Phases 0 to 4 built (43 tests pass). Phase 4's pointer interaction still needs a hands-on check (section 2d). Phase 5 not started.
+Status: Phases 0 to 5 built (44 tests pass). Pointer interaction and the final jump still need a hands-on check (sections 2d and 2e). Phase 6 not started.
 
 ## 1. Decisions so far
 
@@ -86,6 +86,15 @@ Status: Phases 0 to 4 built (43 tests pass). Phase 4's pointer interaction still
 - Deviations from section 4b: no blur in the content fade (it needs an offscreen pass); corners are circular arcs, not continuous curves; the runner will stay at the same spot beside the notch when the card opens, not move to the outer edge of the wing.
 - The mouse-button guard stands in for the menu-tracking guard: hover does not open the island while a button is held. A menu opened by click and left open in another app is not detected.
 - Not checked, all need a pointer on the real screen: hover dwell and exit grace, click to pin, row click, click outside, Escape, row highlight under the pointer, click-through on the transparent margin around the open card, VoiceOver, Reduce Motion, Increase Contrast.
+
+## 2e. Phase 5 outcome
+
+- Built: `JumpTarget` on `AgentSession`, `ProcessScanner.lineage(of:)` (tested), and `Jump.swift`.
+- A session Orca hosts jumps with `orca worktree activate --worktree id:<worktree id>` (or the `folder:<id>` selector as is) and brings Orca forward. Orca has no command to focus one chat, so the jump lands on the worktree, not on the specific chat inside it.
+- Any other session jumps to the nearest ancestor process that is an app with a Dock icon: the terminal or editor it was started from, or the agent's own app.
+- Apps are brought forward with `NSWorkspace.openApplication`, which works from an app that is not itself active.
+- Checked: `Dyland --dump` shows the target for every live session (five Orca worktrees, three resolved to the Claude app). `orca worktree activate` with the repo selector returned `activated: true`; the folder selector resolves in `orca worktree show`.
+- Not checked: the click itself bringing the target app forward, and activation through a folder selector.
 
 ## 3. Data layer: three approaches
 

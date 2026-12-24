@@ -65,7 +65,7 @@ public struct OrcaProvider: SessionProvider {
                 cwd: path, title: agent.title,
                 updatedAt: agent.updatedAt.map { Date(timeIntervalSince1970: $0 / 1000) },
                 repo: agent.repo, worktreeName: agent.workspace,
-                orcaSessionID: agent.orcaSessionId)
+                orcaSessionID: agent.orcaSessionId, orcaWorktreeID: agent.worktreeId)
         }
     }
 }

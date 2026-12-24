@@ -82,6 +82,18 @@ public enum ProcessScanner {
         return Double(info.pbi_start_tvsec) <= sessionStartedAt.timeIntervalSince1970 + 10
     }
 
+    /// The process and its ancestors, nearest first, stopping before launchd.
+    public static func lineage(of pid: Int32) -> [Int32] {
+        var chain: [Int32] = []
+        var current = pid
+        // The depth limit guards against a cycle if pids are reused mid-walk.
+        while current > 1, chain.count < 32, let info = bsdInfo(current) {
+            chain.append(current)
+            current = Int32(info.pbi_ppid)
+        }
+        return chain
+    }
+
     /// True if any running executable's path contains `fragment`.
     public static func isRunning(pathContaining fragment: String) -> Bool {
         allPIDs().contains { executablePath($0)?.contains(fragment) == true }

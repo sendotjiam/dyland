@@ -32,13 +32,15 @@ public struct AgentSession: Sendable, Equatable, Identifiable {
     public var repo: String?
     public var branch: String?
     public var worktreeName: String?
-    /// Set when Orca hosts the session, which makes it a jump target.
+    /// Set when Orca hosts the session.
     public var orcaSessionID: String?
+    /// Orca's id for the session's worktree: "<repo id>::<path>", or "folder:<id>".
+    public var orcaWorktreeID: String?
 
     public init(id: String, agent: AgentKind, state: SessionState, cwd: String? = nil, title: String? = nil,
                 pid: Int32? = nil, startedAt: Date? = nil, updatedAt: Date? = nil, repo: String? = nil,
                 branch: String? = nil, worktreeName: String? = nil,
-                orcaSessionID: String? = nil) {
+                orcaSessionID: String? = nil, orcaWorktreeID: String? = nil) {
         self.id = id
         self.agent = agent
         self.state = state
@@ -51,6 +53,25 @@ public struct AgentSession: Sendable, Equatable, Identifiable {
         self.branch = branch
         self.worktreeName = worktreeName
         self.orcaSessionID = orcaSessionID
+        self.orcaWorktreeID = orcaWorktreeID
+    }
+}
+
+/// Where a click on a session's row should take the user.
+public enum JumpTarget: Equatable, Sendable {
+    /// A worktree in Orca, as a selector for `orca worktree activate --worktree`.
+    case orcaWorktree(selector: String)
+    /// The app that owns this process: a terminal, an editor, or the agent's own app.
+    case process(pid: Int32)
+}
+
+extension AgentSession {
+    public var jumpTarget: JumpTarget? {
+        if let id = orcaWorktreeID {
+            // Folder ids are already selectors; repo worktree ids take an "id:" prefix.
+            return .orcaWorktree(selector: id.hasPrefix("folder:") ? id : "id:" + id)
+        }
+        return pid.map { .process(pid: $0) }
     }
 }
 

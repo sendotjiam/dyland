@@ -23,6 +23,7 @@ import Testing
         #expect(first.worktreeName == "main")
         #expect(first.title == "Add offline mode")
         #expect(first.orcaSessionID == "a0000000-0000-4000-8000-000000000001")
+        #expect(first.jumpTarget == .orcaWorktree(selector: "id:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa::/Users/dev/code/alpha"))
         #expect(first.updatedAt == Date(timeIntervalSince1970: 1798131046.057))
 
         // blocked and waiting both mean the agent needs a person.
@@ -36,6 +37,7 @@ import Testing
         #expect(sessions[3].agent == .antigravity)
         #expect(sessions[3].state == .idle)
         #expect(sessions[3].cwd == nil)
+        #expect(sessions[3].jumpTarget == .orcaWorktree(selector: "folder:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"))
         #expect(sessions[3].worktreeName == "Design notes")
     }
 

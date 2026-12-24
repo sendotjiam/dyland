@@ -197,9 +197,8 @@ final class IslandController {
     }
 
     private func select(_ session: AgentSession) {
-        // Jumping to the session comes in Phase 5.
-        print("Selected \(session.id)")
         update { $0.dismiss() }
+        Jump.to(session)
     }
 
     // MARK: Opening and closing

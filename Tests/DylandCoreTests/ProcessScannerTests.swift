@@ -34,6 +34,15 @@ import Testing
         #expect(!ProcessScanner.isAlive(pid: 999_999, sessionStartedAt: nil))
     }
 
+    @Test func lineageWalksUpToTheParent() {
+        let me = ProcessInfo.processInfo.processIdentifier
+        let chain = ProcessScanner.lineage(of: me)
+        #expect(chain.first == me)
+        #expect(chain.dropFirst().first == getppid())
+        #expect(!chain.contains(1))
+        #expect(ProcessScanner.lineage(of: 999_999).isEmpty)
+    }
+
     @Test func namesScriptsRunByAnInterpreter() {
         #expect(ProcessScanner.identity(executable: "/usr/local/bin/aider", arguments: []) == "aider")
         #expect(ProcessScanner.identity(executable: "/opt/homebrew/bin/node",

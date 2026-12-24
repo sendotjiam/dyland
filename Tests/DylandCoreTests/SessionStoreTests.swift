@@ -5,10 +5,12 @@ import Testing
 func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionState = .idle,
              cwd: String? = nil, pid: Int32? = nil, started: TimeInterval? = nil, updated: TimeInterval? = nil,
              orca: String? = nil, worktree: String? = nil) -> AgentSession {
+    // Orca rows carry a worktree id; "wt:<cwd>" stands in for one here.
     AgentSession(id: id, agent: agent, state: state, cwd: cwd, title: nil, pid: pid,
                  startedAt: started.map(Date.init(timeIntervalSince1970:)),
                  updatedAt: updated.map(Date.init(timeIntervalSince1970:)),
-                 worktreeName: worktree, orcaSessionID: orca)
+                 worktreeName: worktree, orcaSessionID: orca,
+                 orcaWorktreeID: orca == nil ? nil : "wt:" + (cwd ?? "none"))
 }
 
 @Suite struct SessionMergeTests {
@@ -24,6 +26,9 @@ func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionSta
         #expect(merged[0].pid == 7)
         #expect(merged[0].worktreeName == "main")
         #expect(merged[0].orcaSessionID == "a")
+        // A merged row jumps through Orca, not to the bare process.
+        #expect(merged[0].jumpTarget == .orcaWorktree(selector: "id:wt:/code/alpha"))
+        #expect(local.jumpTarget == .process(pid: 7))
         // The local session file is fresher than Orca's 30 s poll.
         #expect(merged[0].state == .working)
     }

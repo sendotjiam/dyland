@@ -17,7 +17,7 @@ if CommandLine.arguments.contains("--dump") {
         let fields: [String] = [
             "\(session.state)", "\(session.agent)", session.repo ?? "-",
             session.worktreeName ?? session.branch ?? "-",
-            session.orcaSessionID == nil ? "" : "orca", session.title ?? "",
+            "-> " + Jump.describe(session), session.title ?? "",
         ]
         print(fields.joined(separator: "\t"))
     }

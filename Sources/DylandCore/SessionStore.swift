@@ -32,6 +32,7 @@ public enum SessionMerge {
             // when the agent is waiting on a person.
             if row.state == .needsInput { local[match].state = .needsInput }
             local[match].orcaSessionID = row.orcaSessionID
+            local[match].orcaWorktreeID = row.orcaWorktreeID
             local[match].worktreeName = row.worktreeName
             local[match].repo = row.repo ?? local[match].repo
             local[match].branch = row.branch ?? local[match].branch
