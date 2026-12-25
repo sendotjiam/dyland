@@ -1,6 +1,6 @@
 <div align="center">
 
-# Dyland
+# Tiny Crew
 
 **A dynamic island for the MacBook notch.**<br>
 Every AI coding agent running on your Mac, one glance away, with CPU and GPU load beside it.
@@ -13,18 +13,24 @@ Every AI coding agent running on your Mac, one glance away, with CPU and GPU loa
 
 <br>
 
-<img src="docs/demo.gif" width="480" alt="Dyland opening on hover: six agent sessions with repository, branch, state and running time, above CPU and GPU readouts, then closing when the pointer leaves">
+<img src="docs/demo.gif" width="480" alt="Tiny Crew opening from the notch: five agent sessions, each with its own creature, repository, branch, state and running time, above local ports and CPU and GPU readouts, then closing">
 
 </div>
 
 ## What it does
 
-<img src="docs/collapsed.png" width="265" alt="Dyland collapsed: a runner left of the notch, a state mark and session count right of it">
+<img src="docs/collapsed.png" width="265" alt="Tiny Crew collapsed: a runner left of the notch, a state mark and session count right of it">
 
 - **Collapsed**, it wraps the notch. Left of it, a runner that speeds up with CPU load. Right
   of it, the most urgent session state and the session count.
 - **Open** (hover, or click to pin), it lists one row per session: repository, worktree or
   branch, state and running time, above CPU and GPU readouts with a minute of history.
+- **The crew.** Each row has a small creature. The agent decides its colour and what it wears;
+  the state decides what it does: types on a laptop while working, waves when it needs you,
+  stands when live, naps when idle. With Reduce Motion on they hold still.
+
+  <img src="docs/crew.png" width="640" alt="The crew: one creature per agent, shown working, needing input, live and idle">
+
 - **Work left behind.** Each row says how many files are changed and how many commits are not
   pushed in that session's working tree: "3 changed", "2 ahead".
 - **Alerts.** The right ear widens for about three seconds when an agent starts waiting on you,
@@ -52,14 +58,14 @@ on a display with a notch.
 
 ## Install
 
-Download `Dyland.app.zip` from the [latest release](https://github.com/sendotjiam/dyland/releases/latest),
-unzip it and move `Dyland.app` to Applications. It needs a Mac with a notch (Apple silicon) and macOS 14 or later.
+Download `TinyCrew.app.zip` from the [latest release](https://github.com/sendotjiam/tiny-crew/releases/latest),
+unzip it and move `Tiny Crew.app` to Applications. It needs a Mac with a notch (Apple silicon) and macOS 14 or later.
 
 The app is not notarised, so macOS blocks the first launch. Clear the download flag once, then open it:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Dyland.app
-open /Applications/Dyland.app
+xattr -dr com.apple.quarantine "/Applications/Tiny Crew.app"
+open "/Applications/Tiny Crew.app"
 ```
 
 ## Build from source
@@ -67,26 +73,26 @@ open /Applications/Dyland.app
 Requires macOS 14 or later and the Swift toolchain (Xcode).
 
 ```sh
-swift run Dyland              # start the island
-swift run Dyland --expanded   # start with the card pinned open
-swift run Dyland --demo       # show made-up sessions (used for the recording above)
-swift run Dyland --peeks      # show every kind of alert once, four seconds apart
-swift run Dyland --empty      # show no sessions, to see the island with nothing running
-swift run Dyland --timer 25   # start with a 25 minute timer running
-swift run Dyland --dump       # print the sessions and load once, then exit
+swift run TinyCrew              # start the island
+swift run TinyCrew --expanded   # start with the card pinned open
+swift run TinyCrew --demo       # show made-up sessions (used for the recording above)
+swift run TinyCrew --peeks      # show every kind of alert once, four seconds apart
+swift run TinyCrew --empty      # show no sessions, to see the island with nothing running
+swift run TinyCrew --timer 25   # start with a 25 minute timer running
+swift run TinyCrew --dump       # print the sessions and load once, then exit
 swift test
 ```
 
-Right-click the island for its menu: Show Alerts turns the alerts off and on, Keep Awake While Agents Work turns that on and off, Timer starts or cancels a countdown, and Quit Dyland stops it.
+Right-click the island for its menu: Show Alerts turns the alerts off and on, Keep Awake While Agents Work turns that on and off, Timer starts or cancels a countdown, and Quit Tiny Crew stops it.
 
 To use it as an app that can start at login:
 
 ```sh
-./scripts/bundle.sh           # builds build/Dyland.app
-open build/Dyland.app
+./scripts/bundle.sh           # builds "build/Tiny Crew.app"
+open "build/Tiny Crew.app"
 ```
 
-Then add `build/Dyland.app` under System Settings > General > Login Items.
+Then add `build/Tiny Crew.app` under System Settings > General > Login Items.
 
 ## What it reads
 
@@ -129,6 +135,6 @@ Limits:
 
 ## Layout
 
-- `Sources/DylandCore`: session discovery, merging, load sampling, layout and trigger logic. No AppKit; covered by `swift test`.
-- `Sources/Dyland`: the panel, the SwiftUI views and the jump.
+- `Sources/TinyCrewCore`: session discovery, merging, load sampling, layout and trigger logic. No AppKit; covered by `swift test`.
+- `Sources/TinyCrew`: the panel, the SwiftUI views and the jump.
 - `implementation_plan.md`: the design, the measurements and what is still unverified.
