@@ -89,10 +89,10 @@ final class IslandController {
     private var outsideClickMonitor: Any?
     private var escapeMonitor: Any?
 
-    init(startExpanded: Bool = false) {
+    init(startExpanded: Bool = false, demo: Bool = false) {
         let git = git
         store = SessionStore(
-            sources: [
+            sources: demo ? [.init(DemoProvider(), collapsed: 30, expanded: 30)] : [
                 .init(ClaudeCodeProvider(), collapsed: 5, expanded: 2),
                 .init(CodexProvider(), collapsed: 5, expanded: 2),
                 .init(ProcessProvider(), collapsed: 5, expanded: 2),

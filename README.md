@@ -1,15 +1,36 @@
+<div align="center">
+
 # Dyland
 
-A dynamic island for the MacBook notch. It shows every AI coding agent session running on
-this Mac, takes you to one on click, and shows CPU and GPU load.
+**A dynamic island for the MacBook notch.**<br>
+Every AI coding agent running on your Mac, one glance away, with CPU and GPU load beside it.
 
-- **Collapsed:** a runner left of the notch that speeds up with CPU load; right of it, the
-  most urgent session state and the session count.
-- **Open** (hover, or click to pin): one row per session with its repository, worktree or
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![Dependencies: 0](https://img.shields.io/badge/dependencies-0-32D74B)
+![CPU under 1%](https://img.shields.io/badge/CPU-under%201%25-32D74B)
+![Memory 15 MB](https://img.shields.io/badge/memory-15%20MB-32D74B)
+
+<br>
+
+<img src="docs/expanded.png" width="416" alt="Dyland open: six agent sessions with repository, branch, state and running time, above CPU and GPU readouts">
+
+</div>
+
+## What it does
+
+<img src="docs/collapsed.png" width="265" alt="Dyland collapsed: a runner left of the notch, a state mark and session count right of it">
+
+- **Collapsed**, it wraps the notch. Left of it, a runner that speeds up with CPU load. Right
+  of it, the most urgent session state and the session count.
+- **Open** (hover, or click to pin), it lists one row per session: repository, worktree or
   branch, state and running time, above CPU and GPU readouts with a minute of history.
 - **Click a row** to open that worktree in Orca, or to bring forward the app the agent runs in.
+- **Light.** Under 1% CPU and about 15 MB of memory while collapsed, no dependencies, and no
+  work at all while the notched display is asleep or absent.
 
-It appears only on a display with a notch, and does no work while that display is asleep or absent.
+Works with Claude Code, Codex, Orca, gemini, opencode, aider and cursor-agent. It appears only
+on a display with a notch.
 
 ## Run
 
@@ -18,6 +39,7 @@ Requires macOS 14 or later and the Swift toolchain (Xcode).
 ```sh
 swift run Dyland              # start the island
 swift run Dyland --expanded   # start with the card pinned open
+swift run Dyland --demo       # show made-up sessions (used for the screenshots above)
 swift run Dyland --dump       # print the sessions and load once, then exit
 swift test
 ```

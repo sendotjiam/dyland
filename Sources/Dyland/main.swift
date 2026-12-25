@@ -40,5 +40,8 @@ setvbuf(stdout, nil, _IOLBF, 0)
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 // `--expanded` starts with the card pinned open, for looking at it without a pointer.
-let island = IslandController(startExpanded: CommandLine.arguments.contains("--expanded"))
+// `--demo` shows made-up sessions instead of the real ones.
+let island = IslandController(
+    startExpanded: CommandLine.arguments.contains("--expanded"),
+    demo: CommandLine.arguments.contains("--demo"))
 app.run()
