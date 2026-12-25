@@ -25,7 +25,7 @@ import Testing
     }
 
     @Test func readsSeveralRootsAndToleratesMissingOnes() async {
-        let missing = URL(fileURLWithPath: "/nonexistent/dyland/sessions")
+        let missing = URL(fileURLWithPath: "/nonexistent/tiny-crew/sessions")
         let provider = ClaudeCodeProvider(roots: [missing, root], isAlive: { _, _ in true })
         #expect(await provider.snapshot().count == 3)
     }

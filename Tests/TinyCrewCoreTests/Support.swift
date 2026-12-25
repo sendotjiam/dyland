@@ -11,7 +11,7 @@ enum Fixtures {
 /// `URL.resolvingSymlinksInPath` strips "/private", so this goes through realpath(3).
 func makeTempDir() throws -> URL {
     let url = FileManager.default.temporaryDirectory
-        .appendingPathComponent("dyland-" + UUID().uuidString)
+        .appendingPathComponent("tiny-crew-" + UUID().uuidString)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     let resolved = realpath(url.path, nil)!
     defer { free(resolved) }

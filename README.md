@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" width="112" alt="">
+
 # Tiny Crew
 
 **A dynamic island for the MacBook notch.**<br>
@@ -55,6 +57,9 @@ Every AI coding agent running on your Mac, one glance away, with CPU and GPU loa
 
 Works with Claude Code, Codex, Orca, gemini, opencode, aider and cursor-agent. It appears only
 on a display with a notch.
+
+**Not supported yet: the touch-screen MacBook Pro.** Apple's own Dynamic Island sits where Tiny Crew
+draws, and Tiny Crew has not been tested there. It may cover Apple's island or not appear.
 
 ## Install
 

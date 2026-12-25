@@ -122,19 +122,22 @@ import Testing
 }
 
 @Suite struct StriderPosesTests {
-    @Test func sixDistinctPosesThatStayInsideTheBox() throws {
-        let poses = (0..<StriderPoses.frameCount).map(StriderPoses.pose(frame:))
-        #expect(Set(poses.map { "\($0)" }).count == 6)
-        #expect(StriderPoses.pose(frame: 6) == poses[0])
-        // Leave room for half the 1.5 pt stroke and for the head's radius.
-        let box = CGRect(origin: .zero, size: StriderPoses.size)
-        for pose in poses {
-            for point in pose.torso + pose.arms + pose.legs {
-                #expect(box.insetBy(dx: 0.75, dy: 0.75).contains(point))
-            }
-            #expect(box.insetBy(dx: 1.4, dy: 1.4).contains(pose.head))
+    @Test func sixDistinctPosesThatLoop() throws {
+        func pixels(_ frame: Int) throws -> Data {
+            try #require(StriderPoses.image(frame: frame)?.dataProvider?.data) as Data
         }
-        let image = try #require(StriderPoses.image(frame: 0))
-        #expect(image.width == 36 && image.height == 28)
+        #expect(try Set((0..<StriderPoses.frameCount).map(pixels)).count == 6)
+        #expect(try pixels(6) == pixels(0))
+    }
+
+    @Test func nothingIsCutOffAtTheEdges() throws {
+        for frame in 0..<StriderPoses.frameCount {
+            let image = try #require(StriderPoses.image(frame: frame))
+            #expect(image.width == 36 && image.height == 28)
+            let data = try #require(image.dataProvider?.data) as Data
+            func alpha(_ x: Int, _ y: Int) -> UInt8 { data[y * image.bytesPerRow + x * 4 + 3] }
+            #expect((0..<36).allSatisfy { alpha($0, 0) == 0 && alpha($0, 27) == 0 })
+            #expect((0..<28).allSatisfy { alpha(0, $0) == 0 && alpha(35, $0) == 0 })
+        }
     }
 }

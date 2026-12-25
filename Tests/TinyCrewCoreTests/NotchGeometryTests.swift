@@ -27,4 +27,12 @@ import Testing
         #expect(NotchGeometry.notchRect(screenFrame: screen, safeAreaTop: 0,
                                         leftAreaWidth: 756, rightAreaWidth: 756) == nil)
     }
+
+    /// Otherwise the whole width of the screen would count as the notch.
+    @Test func noNotchWithoutRoomOnBothSides() {
+        for (left, right) in [(0, 0), (663.5, 0), (0, 663.5)] as [(CGFloat, CGFloat)] {
+            #expect(NotchGeometry.notchRect(screenFrame: screen, safeAreaTop: 32,
+                                            leftAreaWidth: left, rightAreaWidth: right) == nil)
+        }
+    }
 }
