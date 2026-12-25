@@ -36,6 +36,10 @@ public struct AgentSession: Sendable, Equatable, Identifiable {
     public var orcaSessionID: String?
     /// Orca's id for the session's worktree: "<repo id>::<path>", or "folder:<id>".
     public var orcaWorktreeID: String?
+    /// Paths with uncommitted changes in the session's working tree.
+    public var changed = 0
+    /// Commits not yet on the upstream branch. Nil when there is no upstream.
+    public var ahead: Int?
 
     public init(id: String, agent: AgentKind, state: SessionState, cwd: String? = nil, title: String? = nil,
                 pid: Int32? = nil, startedAt: Date? = nil, updatedAt: Date? = nil, repo: String? = nil,

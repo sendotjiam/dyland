@@ -89,13 +89,33 @@ func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionSta
                                                    updated: Date().timeIntervalSince1970, orca: "a", worktree: "main")])
         let store = SessionStore(
             sources: [.init(local, collapsed: 5, expanded: 2), .init(orca, collapsed: 30, expanded: 5)],
-            gitInfo: { cwd in GitInfo(root: cwd, repoName: "alpha", branch: "feat/x", isLinkedWorktree: false) })
+            gitInfo: { cwd, _ in
+                GitInfo(root: cwd, repoName: "alpha", branch: "feat/x", isLinkedWorktree: false, changed: 3, ahead: 1)
+            })
         await store.refreshAll()
 
         #expect(store.sessions.count == 1)
         #expect(store.sessions[0].worktreeName == "main")
         #expect(store.sessions[0].repo == "alpha")
         #expect(store.sessions[0].branch == "feat/x")
+        #expect(store.sessions[0].changed == 3)
+        #expect(store.sessions[0].ahead == 1)
+    }
+
+    @Test func countsAreAddedEvenWhenRepoAndBranchAreAlreadyKnown() async {
+        var known = session("orca:a", .claudeCode, .working, cwd: "/code/alpha", updated: Date().timeIntervalSince1970, orca: "a")
+        known.repo = "from-orca"
+        known.branch = "orca-branch"
+        let store = SessionStore(
+            sources: [.init(FakeProvider(sessions: [known]), collapsed: 30, expanded: 5)],
+            gitInfo: { cwd, _ in
+                GitInfo(root: cwd, repoName: "alpha", branch: "feat/x", isLinkedWorktree: false, changed: 2, ahead: nil)
+            })
+        await store.refreshAll()
+        #expect(store.sessions[0].repo == "from-orca")
+        #expect(store.sessions[0].branch == "orca-branch")
+        #expect(store.sessions[0].changed == 2)
+        #expect(store.sessions[0].ahead == nil)
     }
 
     @Test func frozenOrderSurvivesAStateChange() async {
@@ -103,7 +123,7 @@ func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionSta
         struct BoxProvider: SessionProvider { let box: Box; func snapshot() async -> [AgentSession] { box.list } }
         let box = Box()
         box.list = [session("a", .claudeCode, .working, pid: 1, started: 2), session("b", .claudeCode, .idle, pid: 2, started: 1)]
-        let store = SessionStore(sources: [.init(BoxProvider(box: box), collapsed: 5, expanded: 2)], gitInfo: { _ in nil })
+        let store = SessionStore(sources: [.init(BoxProvider(box: box), collapsed: 5, expanded: 2)], gitInfo: { _, _ in nil })
         await store.refreshAll()
         #expect(store.sessions.map(\.id) == ["a", "b"])
 

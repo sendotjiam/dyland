@@ -90,5 +90,15 @@ import Testing
         #expect(row.secondaryText == "rail-data")
         #expect(!row.secondaryIsBranch)
         #expect(row.accessibilityLabel == "Claude Code, alpha, rail-data, Working")
+
+        #expect(row.workLabels.isEmpty)
+        row.changed = 3
+        #expect(row.workLabels == ["3 changed"])
+        row.ahead = 0
+        #expect(row.workLabels == ["3 changed"])
+        row.ahead = 2
+        row.changed = 140
+        #expect(row.workLabels == ["99+ changed", "2 ahead"])
+        #expect(row.accessibilityLabel == "Claude Code, alpha, rail-data, 99+ changed, 2 ahead, Working")
     }
 }

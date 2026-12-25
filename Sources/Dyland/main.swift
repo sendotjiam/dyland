@@ -11,12 +11,12 @@ if CommandLine.arguments.contains("--dump") {
             .init(ProcessProvider(), collapsed: 5, expanded: 2),
             .init(OrcaProvider(), collapsed: 30, expanded: 5),
         ],
-        gitInfo: { await git.info(for: $0) })
+        gitInfo: { await git.info(for: $0, maxAge: $1) })
     await store.refreshAll()
     for session in store.sessions {
         let fields: [String] = [
             "\(session.state)", "\(session.agent)", session.repo ?? "-",
-            session.worktreeName ?? session.branch ?? "-",
+            session.worktreeName ?? session.branch ?? "-", session.workLabels.joined(separator: ", "),
             "-> " + Jump.describe(session), session.title ?? "",
         ]
         print(fields.joined(separator: "\t"))
@@ -26,6 +26,15 @@ if CommandLine.arguments.contains("--dump") {
     try? await Task.sleep(for: .seconds(1))
     metrics.sample(elapsed: 1)
     print("CPU \(Int((metrics.cpu * 100).rounded()))%  GPU \(metrics.gpu.map { "\(Int(($0 * 100).rounded()))%" } ?? "n/a")")
+    let scanStart = Date()
+    let sockets = DevServers.scan()
+    let ports = DevServers.ports(from: sockets)
+    print("Ports \(ports.isEmpty ? "none" : ports.map { ":\($0)" }.joined(separator: " "))"
+          + "  (\(sockets.count) listening sockets, scanned in \(Int(Date().timeIntervalSince(scanStart) * 1000)) ms)")
+    let strain = StrainSource.read()
+    print("Strain thermal \(strain.thermal), memory \(strain.memoryLow ? "low" : "ok")")
+    let power = PowerSource.read()
+    print("Power \(power.map { "\($0.onBattery ? "battery" : "charger") \($0.percent)%" } ?? "n/a")")
     exit(0)
 }
 
@@ -41,7 +50,14 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 // `--expanded` starts with the card pinned open, for looking at it without a pointer.
 // `--demo` shows made-up sessions instead of the real ones.
+// `--empty` shows no sessions at all, for a look at the island with nothing running.
+// `--peeks` shows every kind of alert once, a few seconds apart.
+// `--timer 25` starts with a 25 minute timer running.
 let island = IslandController(
     startExpanded: CommandLine.arguments.contains("--expanded"),
-    demo: CommandLine.arguments.contains("--demo"))
+    demo: CommandLine.arguments.contains("--demo"),
+    empty: CommandLine.arguments.contains("--empty"),
+    samplePeeks: CommandLine.arguments.contains("--peeks"),
+    timerMinutes: CommandLine.arguments.firstIndex(of: "--timer")
+        .flatMap { CommandLine.arguments.dropFirst($0 + 1).first }.flatMap(Double.init))
 app.run()

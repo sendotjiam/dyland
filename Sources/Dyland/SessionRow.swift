@@ -36,10 +36,20 @@ struct SessionRow: View {
                                 .fixedSize()
                         }
                     }
-                    Text(session.secondaryText)
-                        .font(.system(size: 11.5, design: session.secondaryIsBranch ? .monospaced : .default))
-                        .foregroundStyle(Tokens.textSecondary)
-                        .truncationMode(.middle)
+                    HStack(spacing: 6) {
+                        Text(session.secondaryText)
+                            .font(.system(size: 11.5, design: session.secondaryIsBranch ? .monospaced : .default))
+                            .foregroundStyle(Tokens.textSecondary)
+                            .truncationMode(.middle)
+                        // Uncommitted and unpushed work. These keep their width; the name gives way.
+                        ForEach(session.workLabels, id: \.self) { label in
+                            Text(label)
+                                .font(.system(size: 11))
+                                .monospacedDigit()
+                                .foregroundStyle(Tokens.textTertiary)
+                                .fixedSize()
+                        }
+                    }
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,15 +87,16 @@ struct SessionRow: View {
 ///
 /// The pointer comes from the panel's own tracking area: the panel never becomes the
 /// active window, and SwiftUI's hover does not report in an inactive one.
-private struct RowButtonStyle: ButtonStyle {
+struct RowButtonStyle: ButtonStyle {
     let pointer: CGPoint?
+    var radius: CGFloat = 8
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(GeometryReader { geometry in
                 let hovered = pointer.map { geometry.frame(in: .named(IslandView.space)).contains($0) } ?? false
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(configuration.isPressed ? Tokens.rowPressed : hovered ? Tokens.rowHover : .clear)
             })
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)

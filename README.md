@@ -25,9 +25,27 @@ Every AI coding agent running on your Mac, one glance away, with CPU and GPU loa
   of it, the most urgent session state and the session count.
 - **Open** (hover, or click to pin), it lists one row per session: repository, worktree or
   branch, state and running time, above CPU and GPU readouts with a minute of history.
+- **Work left behind.** Each row says how many files are changed and how many commits are not
+  pushed in that session's working tree: "3 changed", "2 ahead".
+- **Alerts.** The right ear widens for about three seconds when an agent starts waiting on you,
+  when one finishes after two minutes or more of work, when the charger goes in or out, and when
+  the battery falls to 20% and 10%. A session waiting on you always keeps its mark.
+- **Keep awake** (off by default). While an agent is working, and for two minutes after, the Mac
+  does not go to sleep from being idle. The screen still turns off and closing the lid still
+  sleeps it. On battery below 20% it lets the Mac sleep. A ring with a dot in the open card's
+  header shows when it is holding.
+- **Heat and memory.** Nothing is shown while the Mac is fine. When it starts throttling for heat
+  or runs short of memory, an alert says so, and the open card's header shows "Hot" or "Memory"
+  in amber for as long as it lasts.
+- **Timer.** One countdown of 15, 25 or 45 minutes, started from the right-click menu. The open
+  card shows the time left. The collapsed island shows it only when no session is running, as a
+  ring and whole minutes. When it runs out it chimes and says "Timer done".
+- **Local servers.** When a development server is listening on a port, the open card lists it
+  (":3000") above the load readouts. Click one to open it in the browser.
 - **Click a row** to open that worktree in Orca, or to bring forward the app the agent runs in.
 - **Light.** Under 1% CPU and about 15 MB of memory while collapsed, no dependencies, and no
-  work at all while the notched display is asleep or absent.
+  work at all while the notched display is asleep or absent (with Keep Awake on, it still
+  watches the sessions then, to know when to let the Mac sleep).
 
 Works with Claude Code, Codex, Orca, gemini, opencode, aider and cursor-agent. It appears only
 on a display with a notch.
@@ -52,11 +70,14 @@ Requires macOS 14 or later and the Swift toolchain (Xcode).
 swift run Dyland              # start the island
 swift run Dyland --expanded   # start with the card pinned open
 swift run Dyland --demo       # show made-up sessions (used for the recording above)
+swift run Dyland --peeks      # show every kind of alert once, four seconds apart
+swift run Dyland --empty      # show no sessions, to see the island with nothing running
+swift run Dyland --timer 25   # start with a 25 minute timer running
 swift run Dyland --dump       # print the sessions and load once, then exit
 swift test
 ```
 
-Right-click the island and choose Quit Dyland to stop it.
+Right-click the island for its menu: Show Alerts turns the alerts off and on, Keep Awake While Agents Work turns that on and off, Timer starts or cancels a countdown, and Quit Dyland stops it.
 
 To use it as an app that can start at login:
 
@@ -77,7 +98,10 @@ Everything is read locally. Nothing is sent anywhere, and no agent's configurati
 | Codex | a running `codex` process, paired with its file under `~/.codex/sessions/` | working or idle, directory |
 | Orca | `orca agent list --json`, every 30 s while collapsed | working, needs input or done, worktree, for any agent Orca hosts |
 | gemini, opencode, aider, cursor-agent | the process table | that it is running, and its directory |
-| Repository and branch | `git` in the session's directory, once per directory | |
+| Repository, branch, changed files and unpushed commits | `git rev-parse` and `git status` in the session's directory: once per directory, again when the card opens, and every 10 s while it stays open. `status` runs with `--no-optional-locks`, so it never takes the index lock from an agent | |
+| Local server ports | each of your processes' listening TCP sockets (`libproc`), when the card opens and every 5 s while it stays open | ports 1024 to 49151 held by a process that was started in a folder |
+| Heat and memory pressure | the system's thermal state and memory pressure notifications, no polling | the "Hot" and "Memory" warnings |
+| Charger and battery level | the power system's notification (IOKit), no polling | the charger and low-battery alerts |
 | CPU | `host_statistics` | whole-machine load |
 | GPU | the graphics driver's `PerformanceStatistics` in the I/O Registry | utilisation; an undocumented key, shown as a dash if absent |
 
@@ -88,6 +112,11 @@ Limits:
 - Sessions inside GUI apps that Orca does not host (Antigravity, the Cursor IDE) are not shown.
 - A click on an Orca session opens its worktree, not the specific chat inside it.
 - An agent started through a wrapper script can take up to 30 s to appear.
+- The "waiting on you" alert exists only for sessions Orca hosts, and can be up to 30 s late.
+- "ahead" needs a branch with an upstream. A branch that was never pushed shows no count.
+- The port list is a guess from the port number and the process's folder. A server on a port
+  above 49151, or one started by launchd, is not listed.
+- An alert can cover the menu bar icon nearest the notch for the three seconds it shows.
 
 ## States
 

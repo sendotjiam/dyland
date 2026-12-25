@@ -50,9 +50,20 @@ extension AgentSession {
     /// True when the second line is a git branch, which is set in a monospaced face.
     public var secondaryIsBranch: Bool { worktreeName == nil && branch != nil }
 
+    /// Work left in the session's working tree, as words for the end of the second line:
+    /// "3 changed", "2 ahead". Empty when there is none.
+    public var workLabels: [String] {
+        func count(_ value: Int) -> String { value > 99 ? "99+" : "\(value)" }
+        var labels: [String] = []
+        if changed > 0 { labels.append(count(changed) + " changed") }
+        if let ahead, ahead > 0 { labels.append(count(ahead) + " ahead") }
+        return labels
+    }
+
     public var accessibilityLabel: String {
         var parts = [agent.displayName, primaryText]
         if secondaryText != agent.displayName { parts.append(secondaryText) }
+        parts += workLabels
         parts.append(state.word)
         return parts.joined(separator: ", ")
     }

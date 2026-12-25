@@ -16,6 +16,8 @@ public enum IslandLayout {
     public static let listSide: CGFloat = 8
     /// Height of the CPU and GPU strip at the foot of the open card.
     public static let footerHeight: CGFloat = 36
+    /// Height of the strip of local server ports, drawn above the footer when any are listening.
+    public static let portStripHeight: CGFloat = 28
     /// Height of the card below the notch band when there are no sessions.
     public static let emptySpacer: CGFloat = 2
     /// How far outside the open card the pointer may stray before it counts as leaving.
@@ -26,8 +28,27 @@ public enum IslandLayout {
 
     /// The collapsed pill: the notch, the left ear, and the right ear when there are sessions.
     public static func collapsed(notch: CGSize, rightEarShown: Bool) -> CGRect {
-        CGRect(x: -leftEar, y: 0,
-               width: leftEar + notch.width + (rightEarShown ? rightEar : 0), height: notch.height)
+        collapsed(notch: notch, rightEar: rightEarShown ? rightEar : 0)
+    }
+
+    /// The collapsed pill with a right ear of any width: 0, the usual ear, or a peek.
+    public static func collapsed(notch: CGSize, rightEar: CGFloat) -> CGRect {
+        CGRect(x: -leftEar, y: 0, width: leftEar + notch.width + rightEar, height: notch.height)
+    }
+
+    /// Width of the right ear while it shows a running timer, which it does only when
+    /// there are no sessions to show.
+    public static let timerEar: CGFloat = 52
+
+    /// Clearance between the notch and the first mark in the right ear.
+    public static let earLead: CGFloat = 8
+    /// Padding after the last thing in the right ear.
+    public static let earTrail: CGFloat = 10
+
+    /// Width of the right ear for a peek whose mark and text are `contentWidth` wide.
+    /// Capped so a long name cannot push far into the menu bar's icons.
+    public static func peekEar(contentWidth: CGFloat) -> CGFloat {
+        min(132, max(64, earLead + contentWidth + earTrail))
     }
 
     /// Height of the visible part of the session list: up to five rows, and with more than
