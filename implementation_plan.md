@@ -4,6 +4,8 @@ A notch-anchored "dynamic island" for macOS that shows every active AI agent ses
 
 Status: all seven phases built (57 tests pass, weight budget met). Acceptance is partly open: the items in section 2g marked "needs a person" have not been checked.
 
+v1.1 (section 10) is built: 78 tests pass and the budget holds. Section 10.10 lists what was checked and what still needs a person.
+
 ## 1. Decisions so far
 
 | Topic | Decision | Source |
@@ -424,13 +426,404 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 ## 8. Out of scope for v1
 
 - Tier 3 GUI app sessions (Antigravity, Claude.app, Cursor IDE).
-- Pop-open alerts when an agent finishes or needs input (needs approach B).
+- Pop-open alerts when an agent finishes or needs input (needs approach B). Designed for v1.1 as peeks, on approach A's data: section 10.
 - Per-core CPU bars, seconds in elapsed times, live re-sorting while expanded (cut in the design review).
 - Needs-input state for sessions outside Orca (needs hooks).
-- Memory, storage, battery, network and temperature readouts. Only CPU and GPU were asked for.
+- Memory, storage, battery, network and temperature readouts. Only CPU and GPU were asked for. Charger and low-battery peeks are designed for v1.1: section 10.
 - External displays, settings UI, theming, notarized distribution.
 
 ## 9. Open questions
 
 1. `done` Orca agents: shown as Idle for 15 minutes after their last update, then hidden. Change the window if you want them to linger longer or not appear at all.
 2. Runner lean tilts the whole figure, not only the torso (deviation 1 in section 4b).
+
+## 10. v1.1: work left behind, and peeks
+
+Status: design agreed and built 2026-12-25; outcome in 10.10. Source: brainstorm with the user, a survey of other notch apps, and a second Lead Product Designer consult. Sizes in pt.
+
+**Principle.** Dyland is an instrument, not a shelf. An addition belongs only if it answers "what changed on this Mac while I was looking at another window?" for someone working with agents.
+
+### 10.1 Scope
+
+| In this design | Later, each as its own design | Cut |
+| :--- | :--- | :--- |
+| A. Changed and ahead counts on session rows | Keep-awake while agents work | Plan usage limits (see note) |
+| B. Peeks: needs input, done, charger, low battery | Dev server ports in the open card | Bluetooth and Focus alerts |
+| | Thermal and memory pressure warning | Music, file shelf, calendar, HUD replacement |
+| | One countdown timer | Stopwatch |
+
+- Plan usage limits: cut on the designer's claim that neither CLI keeps a local quota file, so it would need tokens and network calls. Not verified by anyone. coucou and CodeIsland both ship it as an opt-in, so revisit if users ask.
+- Bluetooth needs a permission prompt. Focus has no public API that we know of.
+- The other apps surveyed (boring.notch, Atoll, DynamicNotch: GPL-3.0; SuperIsland: no licence) are references for ideas only. No code is copied from them.
+
+### 10.2 A. Work left behind on session rows
+
+Agents leave uncommitted edits and unpushed commits. The row says so before you jump.
+
+**Approaches**
+
+| | 1. `git status` on expand (chosen) | 2. Watch each repository with FSEvents | 3. Link libgit2 |
+| :--- | :--- | :--- | :--- |
+| Freshness | On expand, then every 10 s while open | Live | On expand |
+| Collapsed cost | None beyond today | One watcher per repository, wakeups on every agent edit | None |
+| Dependencies | 0 | 0 | 1 |
+| Verdict | Fits the budget and the existing `GitResolver` | Pays all day for a number only seen when open | Breaks the zero-dependency rule |
+
+**Data**
+
+- `GitResolver` keeps its `rev-parse` call and replaces `branch --show-current` with one `git --no-optional-locks -C <dir> status --porcelain=v2 --branch`. Still two child processes per directory, as today.
+- From that output: `branch.head` gives the branch (`(detached)` maps to nil), `branch.ab +N -M` gives ahead, and every other non-comment line is one changed path (untracked files count, ignored files do not).
+- `--no-optional-locks` matters: a plain `git status` refreshes the index and takes its lock, which can collide with an agent running git in the same worktree. Dyland must stay read-only.
+- `GitInfo` and `AgentSession` gain `changed: Int` and `ahead: Int?` (nil when the branch has no upstream).
+- Freshness: the cache is already cleared on expand. While the card stays open, an answer older than 10 s is looked up again (`SessionStore` passes a maximum age with each lookup). Nothing changes while collapsed.
+- Lookups for one directory that overlap share one `git` run.
+- A `status` that fails or passes the 2 s timeout (very large repository) leaves the counts off; the branch then comes from `branch --show-current`, as before.
+
+**Row**
+
+- Line 2 becomes an `HStack(spacing: 6)`: the branch or worktree title, then the counts as plain words, "3 changed" and "2 ahead", 11 pt Regular, `textTertiary`.
+- The counts keep their width; the branch middle-truncates first. Counts cap at "99+".
+- Nothing is drawn for 0 changed, 0 ahead, no upstream, or a directory that is not a repository. No "clean" label.
+- Monochrome only. No dots, no pills, no arrows, no middle-dot chain.
+- The accessibility label gains the same words.
+
+### 10.3 B. Peeks
+
+A peek is the collapsed pill's right ear widening for a few seconds to say one thing, then going back.
+
+**Approaches**
+
+| | 1. Widen the right ear (chosen) | 2. Drop a banner below the notch | 3. System notification |
+| :--- | :--- | :--- | :--- |
+| Room | About 14 characters | Two lines | Plenty |
+| Intrudes on | The menu bar band, right of the notch | The front window's title bar or tabs | Notification Centre |
+| Permission | None | None | Notification prompt |
+| Verdict | Stays in the bezel band, reuses the ear slide | Flashes over the user's work uninvited | Leaves the island, adds a prompt |
+
+**Events**
+
+| Peek | Fires when | Shows | Hold |
+| :--- | :--- | :--- | :--- |
+| Needs input | A session's state becomes Input | amber diamond + repository | 3.2 s |
+| Done | A session goes from Working to Idle after 2 minutes or more of Working | check + repository | 2.4 s |
+| Charger connected | Power source changes to AC | bolt + "78%" | 2.4 s |
+| Charger removed | Power source changes to battery | battery outline + "78%" | 2.4 s |
+| Low battery | Charge crosses 20%, then 10%, while on battery | amber battery outline + "Low 20%" | 2.4 s, 3.2 s at 10% |
+
+- Session events come from comparing each published session list with the previous one. No new polling. A session that disappears does not fire Done: an exit is not known to be a finish.
+- Power events come from `IOPSNotificationCreateRunLoopSource` and `IOPSCopyPowerSourcesInfo` (public IOKit, no permission, no polling). To be confirmed in the spike, task 41.
+- The first session list after launch or after the display wakes sets the baseline and fires nothing.
+- No peek while the card is open: the card already shows it.
+- No sound.
+
+**Who owns the right ear**
+
+1. A session that needs input. The diamond is never hidden, not for one frame.
+2. A peek.
+3. The usual state mark and count.
+
+- While any session needs input, Done, charger and 20% peeks are dropped. A 10% peek is appended to the right of the diamond and count.
+- A new peek replaces the current one (140 ms cross-fade, ear retargets). There is no queue.
+- The left ear and the runner never change.
+
+**Layout and marks**
+
+- Ear = 8 clearance + 8 x 8 mark + 5 gap + text + 10 pad, sized to its content, from 64 to a hard cap of 132. Text is 11.5 pt Medium, tabular digits, `textPrimary`, tail-truncated.
+- Height stays 32 and the bottom radius stays 10. The pill never drops below the menu bar band.
+- Marks are drawn in code in the stroke language of the Idle ring and the runner (1.5 pt, round caps): bolt, battery outline, check. Needs input reuses `StateGlyph`. No emoji, no SF Symbols mix.
+
+**Motion**
+
+- Enter: the ear widens with the existing ear spring (response 0.32, damping 0.92). Content follows after 45 ms: opacity 0 to 1 and x -6 to 0 over 160 ms ease-out, clipped by the island shape so it appears from behind the notch.
+- Hold: static.
+- Leave: content fades in 110 ms (x 0 to -4) while the ear retracts on a critically damped spring (response 0.24, damping 1.0), so it never bounces into the notch.
+- Reduce Motion: the ear snaps and the content fades over 150 ms.
+
+**Controls and accessibility**
+
+- Right-click menu gains "Show Alerts", checked by default, remembered in `UserDefaults`. A peek puts a repository name on screen, which matters when sharing the screen.
+- Hovering or clicking a peek behaves as on the plain pill: it opens the card.
+- Each peek posts a VoiceOver announcement with the same words.
+
+**Structure**
+
+- `DylandCore/Peek.swift`: the peek value, the session-transition rule, the power rule and the arbiter (priority, replace, drop while input), as pure functions with an injected clock, like `ExpandTrigger`.
+- `Dyland/PowerSource.swift`: the IOKit reader.
+- `Dyland/PeekMarks.swift`: the three marks.
+- `IslandLayout.collapsed` takes the ear width instead of a flag.
+
+### 10.4 Engineering deviations from the designer's reply
+
+1. **Panel width.** The reply sizes the panel once to a fixed 357 for any peek. Click-through on transparent panel pixels is still unchecked (section 2g), and that area sits over menu bar icons. The panel is instead sized to the peek's own ear width in one step before the animation and back in one step after, as the ear slide already does.
+2. **Hover dwell.** The reply shortens the dwell to 60 ms during a peek. It stays 180 ms, so the trigger keeps one rule.
+3. **Colour.** The reply draws the bolt and the check in `#32D74B`. In Dyland green means an agent is executing, and a finished agent is the opposite. Bolt and check are `textPrimary`; amber stays for input and low battery.
+4. **Wording.** "3 changed", not "3 dirty".
+5. **Git cache.** The reply assumes git runs only on expand. It also runs once when a directory is first seen while collapsed. That stays, and now includes the `status` call.
+6. **Open-card battery text.** The reply adds inline "Low 15%" text to the open card. Left out of this design.
+
+### 10.5 Budget
+
+| Work | Collapsed | Expanded |
+| :--- | :--- | :--- |
+| Git | Unchanged: 2 child processes once per new directory | 2 per directory on expand, then 2 per directory every 10 s |
+| Session transitions | A comparison on each publish | none (no peeks while open) |
+| Power | Notification driven, no timer | same |
+| Peek animation | A few seconds per event | none |
+
+The section 4a budgets must still hold.
+
+### 10.6 Risks and failure modes
+
+| Risk | Mitigation |
+| :--- | :--- |
+| `git status` is slow on a very large repository | 2 s timeout, counts left off, branch kept. Measured in task 37 |
+| `git status` interferes with an agent's own git commands | `--no-optional-locks`; test that `.git/index` is not rewritten |
+| A widened ear covers menu bar icons beside the notch on a crowded menu bar | 132 cap, at most 3.2 s, "Show Alerts" off switch. Check on the real display in task 46 |
+| Needs input is known only for Orca-hosted sessions and Orca is polled every 30 s while collapsed | The peek can be up to 30 s late and never fires for other agents. Stated in the README |
+| Working and Idle flap between turns | Done needs 2 minutes of Working first |
+| A session whose state is wrong produces a wrong peek | Peeks only repeat what the row would show; no new inference |
+| A peek shows a repository name during screen sharing | "Show Alerts" switch. No public Focus API to detect it automatically |
+| IOKit power notifications behave differently than assumed | Spike first (task 41); fall back to reading the power source on the existing 5 s session tick |
+
+Rollback: each part is additive. Turning "Show Alerts" off removes B at run time; reverting the `GitResolver` change removes A.
+
+### 10.7 Definition of Done
+
+1. `swift test` passes, including the new tests.
+2. In a session's repository, `touch x` then expand: the row shows "1 changed" within 2 s. With the card pinned open, a second new file shows as "2 changed" within 12 s. A local commit on a branch with an upstream shows "1 ahead".
+3. `.git/index` has the same modification time before and after an expand.
+4. Unplugging and plugging the charger each produce one peek with the right percentage, which leaves by itself.
+5. An Orca session that starts waiting produces an Input peek within 30 s. A session that works for over 2 minutes and stops produces a Done peek within 5 s.
+6. While a session needs input, unplugging the charger produces no peek and the diamond stays put.
+7. With "Show Alerts" off, none of 4 to 6 produce a peek.
+8. Reduce Motion: the ear snaps and the content fades.
+9. The section 4a budgets hold on the release build, collapsed and idle.
+
+Verification command: `swift build && swift test` from `/Users/sendotjiamis/Documents/dyland`, plus the manual checks 2 to 9.
+
+### 10.8 Tasks
+
+Test first for every task with a test file.
+
+| # | Task | Files | Verify |
+| :--- | :--- | :--- | :--- |
+| 35 | Parse `status --porcelain=v2 --branch` output into branch, changed and ahead: a pure function | `GitInfo.swift`, `GitInfoTests.swift` | Tests on canned output: clean, 3 changed, untracked, ahead 2, no upstream, detached |
+| 36 | `GitResolver` uses the `status` call with `--no-optional-locks`; answers carry an age and are looked up again after 10 s when asked with a maximum age | `GitInfo.swift`, `GitInfoTests.swift` | Temp repository test: counts are right, and the index modification time is unchanged |
+| 37 | Carry `changed` and `ahead` through `AgentSession` and `SessionStore`; refresh while expanded | `AgentSession.swift`, `SessionStore.swift`, `SessionStoreTests.swift` | Test with a fake resolver; time `git status` on the largest local repository and record it here |
+| 38 | Row line 2 with the counts, truncation order and accessibility label | `SessionRow.swift`, `SessionPresentation.swift` | DoD 2; a long branch name truncates before the counts |
+| 39 | Session-transition rule: Input and Done peeks from two session lists and a record of when each session started working | `Peek.swift`, `PeekTests.swift` | Tests: to Input fires; Working for 1 minute then Idle does not; 2 minutes does; a vanished session does not; the first list fires nothing |
+| 40 | Power rule: charger and threshold peeks from two power readings | `Peek.swift`, `PeekTests.swift` | Tests: AC to battery, battery to AC, 21 to 20, 11 to 10, 20 to 19 fires nothing, charging never fires Low |
+| 41 | Spike, then `PowerSource`: IOKit notification and reading | `PowerSource.swift` | Unplug and plug: one log line each with the same percentage as `pmset -g batt` |
+| 42 | Arbiter: hold times, replace, drop while input, append at 10%, off switch | `Peek.swift`, `PeekTests.swift` | Tests with an injected clock for each rule in "Who owns the right ear" |
+| 43 | `IslandLayout.collapsed` takes an ear width; ear width from peek content, 64 to 132 | `IslandLayout.swift`, `IslandLayoutTests.swift` | Existing layout tests pass; new tests for the clamp |
+| 44 | Marks: bolt, battery outline, check | `PeekMarks.swift` | Preview beside the four state glyphs at 8 x 8 |
+| 45 | Peek view and motion in the right ear; one-step panel resize before and after | `IslandView.swift`, `IslandPanel.swift` | DoD 4, 5, 6 and 8 |
+| 46 | "Show Alerts" menu item, VoiceOver announcement, README (what it reads, limits) | `IslandPanel.swift`, `README.md` | DoD 7; the peek does not hide a menu bar icon that matters on the real display |
+| 47 | Full DoD pass and budget measurement | none | All nine checks recorded as pass |
+
+### 10.9 Open questions
+
+1. A branch with no upstream shows no ahead count. Agent worktrees often sit on such branches, so "not pushed" there may be worth a label.
+2. A click on an Input or Done peek opens the card. It could jump straight to that session instead.
+3. Bolt and check are white, not green (deviation 3). The designer asked for green.
+
+### 10.10 Outcome
+
+Built as designed, with these additions: `Dyland --peeks` shows every kind of peek once, and `Dyland --dump` prints the counts and the power reading.
+
+| Check | Result |
+| :--- | :--- |
+| `swift test` | 78 tests pass (57 before) |
+| Counts on real sessions | `--dump` showed "18 changed" for this repository and matching counts for two others |
+| Index untouched (DoD 3) | Covered by a test that compares `.git/index` modification times |
+| `git status` cost | 20 ms per call in this repository. Not measured on a very large one |
+| Row layout | Rendered offscreen: counts sit after the branch, a long branch truncates in the middle first, "99+" cap works |
+| Peeks on the real menu bar | All five kinds seen in screenshots of `--peeks`: sized to content, a long name truncated at the 132 cap, ear back to 44 afterwards |
+| Input owns the ear (DoD 6) | With `--demo --peeks`: charger, 20% and Done peeks did not show; the 10% peek sat after the diamond and count |
+| Power reading | Matches `pmset -g batt` (23% and 20%, on battery). The notification fires about once a minute on battery |
+| Budget | Release build, collapsed, 60 s: 0.40 s of CPU (0.67%), 15 MB footprint |
+
+Needs a person:
+
+- Plugging and unplugging the charger (DoD 4). The rule is tested and the reader is checked, but no real charger event was seen.
+- A real Input and a real Done peek from live sessions (DoD 5). Only sample peeks were seen.
+- The "Show Alerts" switch in the right-click menu (DoD 7), Reduce Motion (DoD 8) and VoiceOver.
+- The 10 s refresh of counts while the card stays pinned open (DoD 2). The open card itself was later seen on the real screen with "dyland 19 changed"; two earlier screenshots had shown it closed, most likely dismissed by a click elsewhere.
+- In a full-screen Space, 3 of about 60 screenshots showed the notch band with nothing of the island drawn, while the window server listed its window as on screen. The next screenshot showed it again. Cause unknown; not known whether it predates v1.1.
+- Whether a click passes through to a menu bar icon beside a widened ear.
+
+## 11. Menu bar overflow: spike, not built
+
+Asked 2026-12-25: list the menu bar icons that do not fit and open them from Dyland.
+
+- Hiding or rearranging other apps' icons is out: no public API, Ice has open "stopped working" reports on macOS 27, and Hidden Bar's README says macOS 27.4 blocks it (a private entitlement, consolelabs/hidden issue 646).
+- Read-only spike on macOS 27.4 (Accessibility API, scripts kept outside the repository):
+  - All icons live under one process, `MenuBarAgent`. Each is a group with a position, a pressable action and the owning app's name. Apps no longer expose `AXExtrasMenuBar` themselves.
+  - With 12 extra 70 pt items added, macOS showed its own "Show Hidden Menu Bar Items" button (18 pt, at x 966.5) and listed the hidden items stacked at one position.
+  - So macOS 27 already has the overflow menu this feature would add. Not building it for macOS 27.
+- macOS 14 to 26 has no such button. The Accessibility tree differs there and was not tested.
+- Useful for section 10: on a full menu bar the first icon starts 49 pt right of the notch. The usual 44 pt ear fits in that gap; a peek up to 132 pt does not, and covers up to 83 pt of icons while it shows.
+
+## 12. Keep awake while agents work
+
+Status: built 2026-12-25. The user said "continue" after the design was presented in chat; the design is recorded here.
+
+**Why.** A long agent run in a plain terminal can be cut off by idle sleep. Checked on this Mac first: Orca runs `caffeinate -i -s` and Claude.app holds its own assertion, so this only helps agents run outside such apps.
+
+**Approaches**
+
+| | 1. Automatic, while a session is Working (chosen) | 2. Manual "keep awake for 1 hour" | 3. Both |
+| :--- | :--- | :--- | :--- |
+| Attention needed | None | Each time | Some |
+| Depends on | Working state being right | Nothing | Both |
+| Verdict | Uses what only Dyland knows | Duplicates existing tools | More settings for little gain |
+
+**Rule** (`DylandCore/KeepAwake.swift`, pure, tested)
+
+- Switch: "Keep Awake While Agents Work" in the right-click menu, off by default, in `UserDefaults`.
+- Hold while any session is Working. Live does not count (an idle `aider` would block sleep all day) and Input does not count (the agent is stopped until the user returns).
+- Release 2 minutes after the last session stops working.
+- On battery below 20%, release at once and do not hold: a session stuck on Working must not flatten the battery.
+
+**Mechanism**
+
+- `ProcessInfo.beginActivity(.idleSystemSleepDisabled)`. It shows in `pmset -g assertions` as `PreventUserIdleSystemSleep`. Only idle system sleep is blocked: the display still sleeps and closing the lid still sleeps the Mac. macOS drops it when Dyland exits.
+- While the switch is on, session polling continues with the display asleep or absent (metrics and the runner still stop). Without that, Dyland would never see the agent finish and would hold the Mac awake for ever. This is the one exception to "no work while out of sight".
+
+**Surface**
+
+- Collapsed: nothing.
+- Open card header: an 8 x 8 ring with a centre dot (1.25 stroke), 6 left of the summary text, `textSecondary`, `textTertiary` while the summary says a session needs input. Hidden when not holding. No cup, no colour.
+- The header's accessibility label gains "keeping the Mac awake".
+
+**Checked**
+
+| Check | Result |
+| :--- | :--- |
+| `swift test` | 82 tests pass; 4 cover the rule (linger, resume, off, battery floor) |
+| Battery floor, live | With the switch on, 4 sessions working and the battery at 16%, Dyland held no assertion |
+| The API | A separate script making the same call showed `PreventUserIdleSystemSleep` and released it |
+
+| The hold, live | On the charger with the switch on and 3 sessions working: `pmset -g assertions` listed Dyland with `PreventUserIdleSystemSleep`, the header showed the mark, and the assertion was gone after quitting |
+| Budget | Release build, collapsed, switch off, 30 s: 0.23 s of CPU (0.77%), 16 MB |
+
+Needs a person: the release 2 minutes after the agent stops, the behaviour with the display asleep, and the menu switch itself (the tests above set the switch from the command line with `-keepAwake YES`).
+
+## 13. Local server ports in the open card
+
+Status: built 2026-12-25.
+
+**Why.** Agents and people leave `npm run dev` running. The open card answers "what is still listening?".
+
+**Approaches**
+
+| | 1. Scan listening sockets on expand, filter by port and folder (chosen) | 2. Only processes descended from a session | 3. Run `lsof` |
+| :--- | :--- | :--- | :--- |
+| Finds servers whose session has ended | Yes | No, and those are the forgotten ones | Yes |
+| Noise | Needs a filter | Little | Needs the same filter |
+| Cost | 19 ms in-process, only while the card is open | Similar | A child process per scan |
+
+**Filter.** Measured on this Mac: 24 listening sockets, none of them a development server. Agents, Orca, Antigravity and Claude.app listen on ephemeral ports; AirPlay, Orca and an MCP server sit on registered ports but were started by launchd in "/". So a port is listed when it is in 1024 to 49151 and its process's working directory is known and is not "/". The lsof approach from the designer's reply (only pids `ProcessScanner` already tracks) would have missed servers, which run as children or in other terminals.
+
+**Surface**
+
+- Collapsed: nothing. Nothing is scanned while collapsed.
+- Open card: one 28 pt strip between the session list and the load footer, under a 1 pt divider: "Ports" (10.5 pt Semibold, tertiary, sentence case), then up to three chips (":3000", 11 pt SF Mono Medium, 20 high, radius 5, badge fill and stroke), then "+2" when there are more. No strip at all when nothing is listening. Monochrome, no status dots.
+- Click a chip: the card closes and `http://localhost:<port>` opens in the browser.
+- Scanned when the card opens and every 5 s while it stays open.
+
+**Cut from the designer's reply:** right-click to copy the URL or terminate the process. Killing a process from a glance surface is a destructive action that deserves its own design.
+
+**Checked**
+
+| Check | Result |
+| :--- | :--- |
+| `swift test` | 85 tests pass; 3 new (filter, chip overflow, scan finds a socket the test itself listens on) |
+| Scan against `lsof` | Same 24 sockets; 19 ms |
+| Real server | `python3 -m http.server 8123` in a folder appeared as ":8123" in the open card on the real screen, beside a ":4392" already running on this Mac |
+| Demo | `--demo --expanded` shows ":3000" and ":5173" |
+
+Needs a person: clicking a chip, and the strip appearing or going while the card stays open.
+
+## 14. Heat and memory warning
+
+Status: built 2026-12-25.
+
+**Why.** With several agents and a build running, a Mac can feel slow at 45% CPU because it is throttling for heat or short of memory. The CPU readout does not explain that.
+
+**Approaches**
+
+| | 1. Exception only: silent when fine, a word and a peek when not (chosen) | 2. Permanent memory and temperature gauges | 3. A warning row in the card |
+| :--- | :--- | :--- | :--- |
+| Card height | Unchanged | Unchanged, footer gets crowded | +28 when shown |
+| Cost | Two system notifications, no polling | A timer | Same as 1 |
+| Verdict | Says something only when there is something to say | Section 8 already cut these readouts | A second kind of row competes with sessions |
+
+**Rule** (`DylandCore/Strain.swift`, pure, tested)
+
+- Hot: `ProcessInfo.thermalState` is serious or critical, the levels at which macOS reduces performance.
+- Memory low: the kernel's `kern.memorystatus_vm_pressure_level` is warning or critical. Changes arrive through a Dispatch memory pressure source.
+- A peek fires when strain starts or gets worse: "Running hot" (critical at the critical thermal level, so it shows even beside a session that needs input) and "Memory low". Easing off fires nothing.
+
+**Surface**
+
+- Collapsed: only the peek. Mark: an 8 x 8 amber triangle outline, 1.25 stroke.
+- Open card: one amber word in the header's left wing, 14 from the edge, 10.5 pt Semibold: "Hot", or "Memory" when it is not hot. Nothing when neither holds. The header's accessibility label gains the sentence.
+- Only about 45 pt is free beside the runner, which is why it is one word.
+
+**Checked**
+
+| Check | Result |
+| :--- | :--- |
+| `swift test` | 89 tests pass; 4 new for the rule |
+| Live reading | This Mac was at memory pressure level 2 (warning) with thermal nominal; `--dump` printed "memory low" |
+| Header word | "Memory" seen in amber in the open card on the real screen |
+| Peeks | "Running hot" and "Memory low" seen with `--peeks` |
+
+Needs a person: a real change of state (the peek firing when pressure starts, the word going when it ends), and any hot state, which could not be produced.
+
+Open question: memory pressure at the warning level may be common on a Mac running many agents. If the word is there most of the time it stops meaning anything; showing it only at the critical level is the alternative.
+
+## 15. Countdown timer
+
+Status: built 2026-12-25. The last item of the v1.1 roadmap.
+
+**Why.** In full-screen work the menu bar clock is hidden, and the island is the one thing always on screen. It also gives the island something to show when no agent is running.
+
+**Approaches**
+
+| | 1. One countdown with three presets (chosen) | 2. Several timers, custom lengths, pause | 3. Stopwatch as well |
+| :--- | :--- | :--- | :--- |
+| UI | Three menu items and Cancel | A settings surface | A ticking readout |
+| Verdict | Enough for a focus block or a break | Becomes a timer app | Section 8 bans ticking seconds while collapsed |
+
+**Behaviour**
+
+- Right-click, Timer: 15, 25 or 45 Minutes, and Cancel Timer. Starting one replaces a running one. No pause, no custom length, not kept across a relaunch.
+- A timer is an end time on the wall clock (`DylandCore/Countdown.swift`), so it keeps time through sleep and needs no ticking of its own. One that runs out during sleep ends on wake.
+- When it runs out: the "Glass" system sound and a "Timer done" peek that always shows, even beside a session that needs input, because the user asked for it. This is the only sound Dyland makes.
+
+**Surface**
+
+- Collapsed, no sessions: the right ear is 52 wide with a 7 x 7 ring that empties (1.5 stroke, `textSecondary`) and whole minutes rounded up ("24m", 12 pt Semibold). Redrawn once a minute. In the last minute it counts seconds and the ring turns amber.
+- Collapsed, with sessions: nothing. Sessions own the ear; only the finish peek appears.
+- Open card: "18:40" in the header's left wing, 11 pt SF Mono Medium, `textSecondary`.
+
+**Deviations from the designer's reply**
+
+1. The clock sits in the left wing, not beside the summary. The right wing has 77 pt and "1 needs input" alone takes about 75.
+2. That wing is also where "Hot" or "Memory" goes (section 14). With a timer running the timer has it; strain still has its peek and its accessibility sentence.
+3. No click on the clock to pause or cancel. Cancel is in the menu.
+4. A sound on finish, which the reply did not mention. A silent 3 s peek is too easy to miss for something the user set deliberately.
+
+**Checked**
+
+| Check | Result |
+| :--- | :--- |
+| `swift test` | 93 tests pass; 4 new (remaining time, both labels, the finish peek) |
+| Collapsed, on screen | `--empty --timer 1.15`: "2m", then "55s" and "25s" with an amber ring, then the ear retracted |
+| Finish | `--empty --timer 0.08`: "Timer done" peek seen, ear retracted afterwards |
+| Open card | `--timer 25 --expanded`: "24:59" in the left wing beside the runner |
+
+Needs a person: the Timer menu itself, hearing the sound, and a timer that ends while the Mac is asleep.
+
