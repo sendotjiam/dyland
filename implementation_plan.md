@@ -1,4 +1,4 @@
-# Dyland: implementation plan
+# Tiny Crew: implementation plan
 
 A notch-anchored "dynamic island" for macOS that shows every active AI agent session on this Mac, with its repo, worktree and branch, and jumps to it on click. It also shows live CPU and GPU load, with a runner animation whose speed follows CPU load.
 
@@ -63,8 +63,8 @@ v1.1 (section 10) is built: 78 tests pass and the budget holds. Section 10.10 li
 
 ## 2b. Phase 2 outcome
 
-- Built: `AgentSession`, `ProcessScanner` + `ProcessProvider`, `ClaudeCodeProvider`, `CodexProvider`, `GitResolver`, `OrcaProvider`, `SessionMerge` + `SessionStore`. Tests in `Tests/DylandCoreTests`.
-- `swift run Dyland --dump` prints the merged session list once. Kept as a debugging aid.
+- Built: `AgentSession`, `ProcessScanner` + `ProcessProvider`, `ClaudeCodeProvider`, `CodexProvider`, `GitResolver`, `OrcaProvider`, `SessionMerge` + `SessionStore`. Tests in `Tests/TinyCrewCoreTests`.
+- `swift run TinyCrew --dump` prints the merged session list once. Kept as a debugging aid.
 - Cut: the pull request number on a row. It was the only thing that needed `orca worktree list`; branch comes from git and the worktree name from `orca agent list`. Dropping the call halves the cost of every Orca refresh (one CLI call, not two).
 - A stale Claude session file is told apart from a reused pid by comparing the process start time with the file's `startedAt`.
 - Interpreted agents (a `node` or `python` process running a script named `gemini`, `aider`, ...) are matched on the script name from the process arguments.
@@ -74,13 +74,13 @@ v1.1 (section 10) is built: 78 tests pass and the budget holds. Section 10.10 li
 
 - Built: `NotchGeometry` (pure, tested), `IslandPanel`, `IslandController`, app entry in `main.swift`.
 - Measured at launch: notch 185 x 32 at x 663.5, island 265 x 32 at x 627.5. Window layer 26, above the menu bar (24). No Dock icon. The front app kept focus.
-- Quit is a right-click menu on the island ("Quit Dyland"), not Cmd+Q: an app with no menu bar and no key window never receives Cmd+Q.
+- Quit is a right-click menu on the island ("Quit Tiny Crew"), not Cmd+Q: an app with no menu bar and no key window never receives Cmd+Q.
 - Not checked yet, all need a person at the screen: the 8 pt clearance beside the physical notch, the right-click Quit, presence on every Space, behaviour over a fullscreen app, and plugging or unplugging an external display.
 
 ## 2d. Phase 4 outcome
 
 - Built: `ExpandTrigger`, `IslandLayout`, `SessionPresentation` (pure, tested); `Tokens`, `StateGlyph`, `SessionRow`, `IslandView`, and the controller in `IslandPanel.swift`.
-- `swift run Dyland --expanded` starts with the card pinned open, for looking at it without a pointer.
+- `swift run TinyCrew --expanded` starts with the card pinned open, for looking at it without a pointer.
 - Seen in screenshots: collapsed pill 265 x 32 with glyph and count in the right ear; open card 368 wide with two-line rows at the specified offsets, summary in the right wing, sixth row peeking.
 - Measured on the release build, collapsed, over 60 s: 0.33% CPU, 15 MB memory footprint. Both inside the section 4a budget.
 - The first measurement was 2.4% CPU. Cause: naming all of the Mac's roughly 1,900 processes twice every 5 s. Fix: the scanner remembers what each pid is and looks up only new pids, with a full rebuild every 30 s to catch a process that replaced its program. An agent started through a wrapper script can therefore take up to 30 s to appear.
@@ -95,7 +95,7 @@ v1.1 (section 10) is built: 78 tests pass and the budget holds. Section 10.10 li
 - A session Orca hosts jumps with `orca worktree activate --worktree id:<worktree id>` (or the `folder:<id>` selector as is) and brings Orca forward. Orca has no command to focus one chat, so the jump lands on the worktree, not on the specific chat inside it.
 - Any other session jumps to the nearest ancestor process that is an app with a Dock icon: the terminal or editor it was started from, or the agent's own app.
 - Apps are brought forward with `NSWorkspace.openApplication`, which works from an app that is not itself active.
-- Checked: `Dyland --dump` shows the target for every live session (five Orca worktrees, three resolved to the Claude app). `orca worktree activate` with the repo selector returned `activated: true`; the folder selector resolves in `orca worktree show`.
+- Checked: `TinyCrew --dump` shows the target for every live session (five Orca worktrees, three resolved to the Claude app). `orca worktree activate` with the repo selector returned `activated: true`; the folder selector resolves in `orca worktree show`.
 - Not checked: the click itself bringing the target app forward, and activation through a folder selector.
 
 ## 2f. Phase 6 outcome
@@ -116,7 +116,7 @@ Built: pause of all polling and sampling while the island is hidden (no notched 
 
 Cut: the directory watch on `~/.claude/sessions`. Reading that folder costs 0.75 ms every 5 s, so a watch would save nothing measurable and only shorten the delay before a new session appears.
 
-The bundle script overwrites `build/Dyland.app` in place and does not delete the old one first.
+The bundle script overwrites `build/Tiny Crew.app` in place and does not delete the old one first.
 
 | # | Definition of Done | Result |
 | :--- | :--- | :--- |
@@ -139,7 +139,7 @@ Needs a person, collected from sections 2c to 2f:
 - VoiceOver, Reduce Motion, Increase Contrast
 - the runner speeding up and turning amber under load
 - a Codex session, and any of gemini, opencode, aider or cursor-agent
-- adding `build/Dyland.app` as a Login Item
+- adding `build/Tiny Crew.app` as a Login Item
 
 ## 3. Data layer: three approaches
 
@@ -167,7 +167,7 @@ Limit worth knowing: "all platforms" cannot be uniform. Fidelity comes in tiers:
 ```
 Package.swift
 Sources/
-  DylandCore/            pure logic, no AppKit, unit tested
+  TinyCrewCore/            pure logic, no AppKit, unit tested
     AgentSession.swift   model: id, agent, cwd, repo, branch, worktreeName, state, startedAt, pid, orcaRef
     SessionProvider.swift  protocol: func snapshot() async -> [AgentSession]
     ClaudeCodeProvider.swift
@@ -179,7 +179,7 @@ Sources/
     CPUSampler.swift       host_processor_info tick deltas -> total load
     GPUSampler.swift       IOAccelerator PerformanceStatistics -> utilization
     MetricsStore.swift     samples every 1 s, keeps a 60-sample history
-  Dyland/                the app
+  TinyCrew/                the app
     main.swift           NSApplication, .accessory activation policy
     NotchGeometry.swift  notch rect from NSScreen
     IslandPanel.swift    NSPanel subclass
@@ -187,7 +187,7 @@ Sources/
     RunnerView.swift     frame animation, speed from CPU load
     MetricsView.swift    CPU and GPU readouts with sparklines
     Jump.swift           focus a session
-Tests/DylandCoreTests/   Swift Testing, fixture directories
+Tests/TinyCrewCoreTests/   Swift Testing, fixture directories
 ```
 
 Key points:
@@ -209,8 +209,8 @@ Targets, measured on the release build with the island collapsed and the machine
 
 | Measure | Budget |
 | :--- | :--- |
-| Dyland CPU | under 1% (1 minute average in Activity Monitor) |
-| Dyland memory | under 40 MB |
+| Tiny Crew CPU | under 1% (1 minute average in Activity Monitor) |
+| Tiny Crew memory | under 40 MB |
 | Child processes spawned | at most 2 per 30 s (the `orca` calls), 0 when Orca is not running |
 | Third-party dependencies | 0 |
 
@@ -326,7 +326,7 @@ No quiet window is needed: every tier 1 source reports state explicitly (section
 | Reading another process's cwd needs `proc_pidinfo`; fails for processes of other users or under sandbox | App is unsandboxed, same user. On failure the row shows without cwd |
 | Fullscreen apps hide the menu bar | Keep the island visible with `fullScreenAuxiliary`; it sits on the black notch band. Revisit if it distracts |
 | GPU key is undocumented and could vanish in a macOS update or differ on other Macs | Sampler returns nil, UI shows a dash, covered by a test with an empty dictionary |
-| A constantly animating runner raises Dyland's own CPU use | Core Animation plays the loop out of process; Dyland only sets a speed value per sample. Measured in the DoD |
+| A constantly animating runner raises Tiny Crew's own CPU use | Core Animation plays the loop out of process; Tiny Crew only sets a speed value per sample. Measured in the DoD |
 | `orca` CLI is expensive (0.2 s CPU per call) or Orca is not running | 30 s cadence while collapsed, 2 s timeout, skipped entirely when no Orca process exists, provider returns `[]` |
 
 Rollback: the app is standalone and writes nothing outside its own folder. Quit it and delete the folder.
@@ -334,41 +334,41 @@ Rollback: the app is standalone and writes nothing outside its own folder. Quit 
 ## 6. Definition of Done (v1)
 
 1. `swift test` passes.
-2. `swift run Dyland` shows a pill aligned to the notch on the built-in display and nothing on external displays. With no sessions it is 221 pt wide (runner only); with sessions it is 265 pt wide.
+2. `swift run TinyCrew` shows a pill aligned to the notch on the built-in display and nothing on external displays. With no sessions it is 221 pt wide (runner only); with sessions it is 265 pt wide.
 3. With one Claude Code session and one Codex session running, both appear within 5 s with correct repo and branch, and disappear within 5 s of exit.
 4. A session started in Orca appears once (not duplicated) within 30 s, or at once on expand, and shows its Orca worktree name.
 5. Clicking a row brings the owning app or Orca worktree to the front.
 6. CPU and GPU readouts stay within 5 points of Activity Monitor (CPU Load, GPU History) under a steady load, and the runner visibly speeds up when `yes > /dev/null` runs on 4 cores.
 7. The section 4a budgets hold: CPU under 1%, memory under 40 MB, no more than 2 child processes per 30 s (count with `sudo fs_usage -f exec` or `log stream` for 60 s).
 
-Verification command: `swift build && swift test` from `/Users/sendotjiamis/Documents/dyland`, plus the manual checks 2 to 7.
+Verification command: `swift build && swift test` from `/Users/sendotjiamis/Documents/tiny-crew`, plus the manual checks 2 to 7.
 
 ## 7. Tasks
 
-Each task is small, ordered by dependency, and has its own check. All paths are relative to `/Users/sendotjiamis/Documents/dyland`.
+Each task is small, ordered by dependency, and has its own check. All paths are relative to `/Users/sendotjiamis/Documents/tiny-crew`.
 
 ### Phase 0: scaffold
 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
 | 1 | `git init`, add `.gitignore` (`.build/`, `.swiftpm/`, `.DS_Store`) | `.gitignore` | `git status` shows a clean repo on `main` |
-| 2 | Create the package: library `DylandCore`, executable `Dyland`, test target, platform macOS 14+ | `Package.swift`, stub file per target | `swift build` exits 0 |
-| 3 | One trivial Swift Testing test to prove the test target runs | `Tests/DylandCoreTests/SmokeTests.swift` | `swift test` reports 1 passed |
+| 2 | Create the package: library `TinyCrewCore`, executable `TinyCrew`, test target, platform macOS 14+ | `Package.swift`, stub file per target | `swift build` exits 0 |
+| 3 | One trivial Swift Testing test to prove the test target runs | `Tests/TinyCrewCoreTests/SmokeTests.swift` | `swift test` reports 1 passed |
 
 ### Phase 1: spikes (read only, findings go into fixtures)
 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
-| 4 | Capture the full shape of `~/.claude/sessions/<pid>.json`; save a redacted copy | `Tests/DylandCoreTests/Fixtures/claude/sessions/1001.json` | Fixture parses with `python3 -m json.tool` |
-| 5 | Capture `orca agent list --json` and `orca worktree list --json`; save redacted copies | `Tests/DylandCoreTests/Fixtures/orca/agent-list.json`, `worktree-list.json` | Both parse with `python3 -m json.tool` |
+| 4 | Capture the full shape of `~/.claude/sessions/<pid>.json`; save a redacted copy | `Tests/TinyCrewCoreTests/Fixtures/claude/sessions/1001.json` | Fixture parses with `python3 -m json.tool` |
+| 5 | Capture `orca agent list --json` and `orca worktree list --json`; save redacted copies | `Tests/TinyCrewCoreTests/Fixtures/orca/agent-list.json`, `worktree-list.json` | Both parse with `python3 -m json.tool` |
 | 6 | Decide the working/idle signal for Claude Code and Codex: status field in the session file, else transcript mtime under `~/.claude/projects/` and rollout file mtime. Record the rule in a short comment at the top of each provider | none yet | Rule holds on 3 manual observations (agent mid-turn vs. waiting) |
-| 7 | Save a redacted first line of a Codex rollout file | `Tests/DylandCoreTests/Fixtures/codex/sessions/2026/12/23/rollout-x.jsonl` | Line 1 parses as JSON |
+| 7 | Save a redacted first line of a Codex rollout file | `Tests/TinyCrewCoreTests/Fixtures/codex/sessions/2026/12/23/rollout-x.jsonl` | Line 1 parses as JSON |
 
 ### Phase 2: core (test first for each)
 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
-| 8 | `AgentSession` model and `SessionProvider` protocol | `Sources/DylandCore/AgentSession.swift`, `SessionProvider.swift` | `swift build` |
+| 8 | `AgentSession` model and `SessionProvider` protocol | `Sources/TinyCrewCore/AgentSession.swift`, `SessionProvider.swift` | `swift build` |
 | 9 | `ClaudeCodeProvider(roots:isAlive:)`: decode `<digits>.json` in each root, map `busy`/`idle`/unknown to Working/Idle/Live, keep `name`, drop dead pids | `ClaudeCodeProvider.swift`, `ClaudeCodeProviderTests.swift` | Tests on the fixture dir: 1001 Working, 1002 Idle, 1003 Live, truncated 1004 and the `.key` file skipped, dead pid dropped |
 | 10 | (after task 12) `CodexProvider(root:liveCwds:)`: newest rollout per cwd, kept only if a `codex` process has that cwd; state from the last `task_started` / `task_complete` event | `CodexProvider.swift`, `CodexProviderTests.swift` | Tests on the fixtures: rollout 1 Idle, rollout 2 Working, a cwd with no live process dropped. Manual: one real Codex session appears and disappears |
 | 11 | `GitInfo`: cwd to repo root and branch via `git -C <cwd> rev-parse --show-toplevel --abbrev-ref HEAD`, cached per cwd | `GitInfo.swift`, `GitInfoTests.swift` | Test builds a temp repo plus a linked worktree, both resolve correctly; non-repo dir returns nil |
@@ -380,7 +380,7 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
-| 15 | App entry: `NSApplication`, `.accessory` policy, quit via a status-less Cmd+Q handler on the panel | `Sources/Dyland/main.swift` | `swift run Dyland` runs with no Dock icon |
+| 15 | App entry: `NSApplication`, `.accessory` policy, quit via a status-less Cmd+Q handler on the panel | `Sources/TinyCrew/main.swift` | `swift run TinyCrew` runs with no Dock icon |
 | 16 | `NotchGeometry`: notch rect from the built-in screen, nil when none | `NotchGeometry.swift` | Launch logs 185 x 32 at x 663.5 on this Mac; a test pill with 8 pt clearance each side is fully visible on the physical display |
 | 17 | `IslandPanel`: borderless, non-activating, above menu bar, all Spaces; a plain black pill over the notch | `IslandPanel.swift` | Pill visible and aligned on the built-in display, present on every Space, does not steal focus |
 | 18 | React to screen changes: reposition, or hide when the notched screen is gone | `IslandPanel.swift` | Unplug or plug an external display, or toggle mirroring: pill follows or hides |
@@ -391,7 +391,7 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 | :--- | :--- | :--- | :--- |
 | 19 | Tokens file (colours, type, sizes from section 4b) and the collapsed view: right ear with state glyph and count, sliding out from behind the notch; 36 pt left ear reserved for the runner | `Tokens.swift`, `StateGlyph.swift`, `IslandView.swift` | Start and stop a `claude` session: the right ear slides in and out and the count changes within 5 s; previews show all four glyphs |
 | 20 | Expanded card: notch band, two-line rows, 5.5-row scroll cap, expand and collapse springs; panel resized once at expand start and once at collapse end | `IslandView.swift`, `SessionRow.swift`, `IslandPanel.swift` | Card is 368 wide with rows matching section 4b; while collapsed, and during the animation, a click just below the pill reaches the app underneath |
-| 20a | Trigger logic as a pure state machine: 180 ms dwell, click pin, 160 ms exit grace, immediate dismissals, menu-tracking guard | `Sources/DylandCore/ExpandTrigger.swift`, `ExpandTriggerTests.swift`, wiring in `IslandPanel.swift` | Tests with an injected clock: a 30 ms pass does not expand, 180 ms does, re-entry within 160 ms cancels collapse, pinned ignores hover exit. Manual: sweeping to the menu bar does not open it; Escape and outside click close it |
+| 20a | Trigger logic as a pure state machine: 180 ms dwell, click pin, 160 ms exit grace, immediate dismissals, menu-tracking guard | `Sources/TinyCrewCore/ExpandTrigger.swift`, `ExpandTriggerTests.swift`, wiring in `IslandPanel.swift` | Tests with an injected clock: a 30 ms pass does not expand, 180 ms does, re-entry within 160 ms cancels collapse, pinned ignores hover exit. Manual: sweeping to the menu bar does not open it; Escape and outside click close it |
 | 21 | Reduce Motion (150 ms fade, static glyphs), Increase Contrast rim, accessibility labels on rows and badges | `IslandView.swift`, `SessionRow.swift` | Toggle each setting in System Settings; VoiceOver reads "Claude Code, repo, branch, Working" without the panel taking focus from the front app |
 | 22 | Zero sessions: right ear retracts, left ear stays; expanded card is the 70 pt band-plus-footer | `IslandView.swift` | Quit all agents: pill is 221 wide, hover shows "No sessions" and the telemetry footer |
 
@@ -406,11 +406,11 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
-| 25 | `CPUSampler`: pure function from two tick snapshots to total load, plus the `host_processor_info` reader | `Sources/DylandCore/CPUSampler.swift`, `CPUSamplerTests.swift` | Tests: known tick deltas give expected percentages, zero delta gives 0 not NaN; live read returns a value from 0 to 1 |
+| 25 | `CPUSampler`: pure function from two tick snapshots to total load, plus the `host_processor_info` reader | `Sources/TinyCrewCore/CPUSampler.swift`, `CPUSamplerTests.swift` | Tests: known tick deltas give expected percentages, zero delta gives 0 not NaN; live read returns a value from 0 to 1 |
 | 26 | `GPUSampler`: pure parser from a `PerformanceStatistics` dictionary, plus the IOKit reader | `GPUSampler.swift`, `GPUSamplerTests.swift` | Tests: dictionary with the key gives its value, empty dictionary gives nil; live read on this Mac returns 0 to 100 |
 | 27 | `MetricsStore`: CPU every 2 s collapsed; CPU and GPU every 1 s expanded; keep the last 60 samples | `MetricsStore.swift`, `MetricsStoreTests.swift` | Test with fake samplers: history caps at 60 and drops the oldest |
-| 28 | Cadence maths: EMA and `fps = 4 + load^0.75 * 20`, lean angle, 85%-for-5 s amber rule | `Sources/DylandCore/RunnerCadence.swift`, `RunnerCadenceTests.swift` | Tests: 0% gives 4 fps, 100% gives 24, 50% gives about 15.9, input clamped; amber only after 5 s at 85% or more |
-| 28a | `RunnerView`: six Strider poses drawn in code, rendered once to images, played as a `CALayer` keyframe animation; speed, lean and tint from `RunnerCadence` | `Sources/Dyland/RunnerView.swift`, `StriderPoses.swift` | Preview at 0, 50 and 100% load shows walk, run, sprint; legs read as cycling, not oscillating |
+| 28 | Cadence maths: EMA and `fps = 4 + load^0.75 * 20`, lean angle, 85%-for-5 s amber rule | `Sources/TinyCrewCore/RunnerCadence.swift`, `RunnerCadenceTests.swift` | Tests: 0% gives 4 fps, 100% gives 24, 50% gives about 15.9, input clamped; amber only after 5 s at 85% or more |
+| 28a | `RunnerView`: six Strider poses drawn in code, rendered once to images, played as a `CALayer` keyframe animation; speed, lean and tint from `RunnerCadence` | `Sources/TinyCrew/RunnerView.swift`, `StriderPoses.swift` | Preview at 0, 50 and 100% load shows walk, run, sprint; legs read as cycling, not oscillating |
 | 29 | `MetricsView`: the 36 pt telemetry footer, CPU and GPU halves with 60 x 16 sparklines | `MetricsView.swift` | Preview with canned data matches section 4b; nil GPU shows a dash and a flat line; sparkline turns amber at 85% |
 | 30 | Wire in: runner into the left ear and the expanded left wing, telemetry footer below the session list; Reduce Motion swaps the collapsed runner for CPU % text | `IslandView.swift` | Run `yes > /dev/null` in 4 shells: runner speeds up and CPU % rises within 2 s; stop them and it slows |
 
@@ -419,7 +419,7 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 | # | Task | Files | Verify |
 | :--- | :--- | :--- | :--- |
 | 31 | Add a directory watch for `~/.claude/sessions`, timer tolerances, and a full pause while the panel is hidden; measure against section 4a | `SessionStore.swift`, `MetricsStore.swift`, `ClaudeCodeProvider.swift` | Release build, 1 minute idle: CPU under 1%, memory under 40 MB, at most 4 child processes in 60 s |
-| 32 | `scripts/bundle.sh`: wrap the release binary into `Dyland.app` with `LSUIElement` so it can be a Login Item | `scripts/bundle.sh`, `Info.plist` | `open build/Dyland.app` launches it; it can be added under System Settings, Login Items |
+| 32 | `scripts/bundle.sh`: wrap the release binary into `Tiny Crew.app` with `LSUIElement` so it can be a Login Item | `scripts/bundle.sh`, `Info.plist` | `open build/Tiny Crew.app` launches it; it can be added under System Settings, Login Items |
 | 33 | README: what it reads, the fidelity tiers, how to run | `README.md` | Commands in the README run as written |
 | 34 | Full DoD pass (section 6) | none | All seven checks recorded as pass |
 
@@ -441,7 +441,7 @@ Each task is small, ordered by dependency, and has its own check. All paths are 
 
 Status: design agreed and built 2026-12-25; outcome in 10.10. Source: brainstorm with the user, a survey of other notch apps, and a second Lead Product Designer consult. Sizes in pt.
 
-**Principle.** Dyland is an instrument, not a shelf. An addition belongs only if it answers "what changed on this Mac while I was looking at another window?" for someone working with agents.
+**Principle.** Tiny Crew is an instrument, not a shelf. An addition belongs only if it answers "what changed on this Mac while I was looking at another window?" for someone working with agents.
 
 ### 10.1 Scope
 
@@ -473,7 +473,7 @@ Agents leave uncommitted edits and unpushed commits. The row says so before you 
 
 - `GitResolver` keeps its `rev-parse` call and replaces `branch --show-current` with one `git --no-optional-locks -C <dir> status --porcelain=v2 --branch`. Still two child processes per directory, as today.
 - From that output: `branch.head` gives the branch (`(detached)` maps to nil), `branch.ab +N -M` gives ahead, and every other non-comment line is one changed path (untracked files count, ignored files do not).
-- `--no-optional-locks` matters: a plain `git status` refreshes the index and takes its lock, which can collide with an agent running git in the same worktree. Dyland must stay read-only.
+- `--no-optional-locks` matters: a plain `git status` refreshes the index and takes its lock, which can collide with an agent running git in the same worktree. Tiny Crew must stay read-only.
 - `GitInfo` and `AgentSession` gain `changed: Int` and `ahead: Int?` (nil when the branch has no upstream).
 - Freshness: the cache is already cleared on expand. While the card stays open, an answer older than 10 s is looked up again (`SessionStore` passes a maximum age with each lookup). Nothing changes while collapsed.
 - Lookups for one directory that overlap share one `git` run.
@@ -547,16 +547,16 @@ A peek is the collapsed pill's right ear widening for a few seconds to say one t
 
 **Structure**
 
-- `DylandCore/Peek.swift`: the peek value, the session-transition rule, the power rule and the arbiter (priority, replace, drop while input), as pure functions with an injected clock, like `ExpandTrigger`.
-- `Dyland/PowerSource.swift`: the IOKit reader.
-- `Dyland/PeekMarks.swift`: the three marks.
+- `TinyCrewCore/Peek.swift`: the peek value, the session-transition rule, the power rule and the arbiter (priority, replace, drop while input), as pure functions with an injected clock, like `ExpandTrigger`.
+- `TinyCrew/PowerSource.swift`: the IOKit reader.
+- `TinyCrew/PeekMarks.swift`: the three marks.
 - `IslandLayout.collapsed` takes the ear width instead of a flag.
 
 ### 10.4 Engineering deviations from the designer's reply
 
 1. **Panel width.** The reply sizes the panel once to a fixed 357 for any peek. Click-through on transparent panel pixels is still unchecked (section 2g), and that area sits over menu bar icons. The panel is instead sized to the peek's own ear width in one step before the animation and back in one step after, as the ear slide already does.
 2. **Hover dwell.** The reply shortens the dwell to 60 ms during a peek. It stays 180 ms, so the trigger keeps one rule.
-3. **Colour.** The reply draws the bolt and the check in `#32D74B`. In Dyland green means an agent is executing, and a finished agent is the opposite. Bolt and check are `textPrimary`; amber stays for input and low battery.
+3. **Colour.** The reply draws the bolt and the check in `#32D74B`. In Tiny Crew green means an agent is executing, and a finished agent is the opposite. Bolt and check are `textPrimary`; amber stays for input and low battery.
 4. **Wording.** "3 changed", not "3 dirty".
 5. **Git cache.** The reply assumes git runs only on expand. It also runs once when a directory is first seen while collapsed. That stays, and now includes the `status` call.
 6. **Open-card battery text.** The reply adds inline "Low 15%" text to the open card. Left out of this design.
@@ -599,7 +599,7 @@ Rollback: each part is additive. Turning "Show Alerts" off removes B at run time
 8. Reduce Motion: the ear snaps and the content fades.
 9. The section 4a budgets hold on the release build, collapsed and idle.
 
-Verification command: `swift build && swift test` from `/Users/sendotjiamis/Documents/dyland`, plus the manual checks 2 to 9.
+Verification command: `swift build && swift test` from `/Users/sendotjiamis/Documents/tiny-crew`, plus the manual checks 2 to 9.
 
 ### 10.8 Tasks
 
@@ -629,7 +629,7 @@ Test first for every task with a test file.
 
 ### 10.10 Outcome
 
-Built as designed, with these additions: `Dyland --peeks` shows every kind of peek once, and `Dyland --dump` prints the counts and the power reading.
+Built as designed, with these additions: `TinyCrew --peeks` shows every kind of peek once, and `TinyCrew --dump` prints the counts and the power reading.
 
 | Check | Result |
 | :--- | :--- |
@@ -648,13 +648,13 @@ Needs a person:
 - Plugging and unplugging the charger (DoD 4). The rule is tested and the reader is checked, but no real charger event was seen.
 - A real Input and a real Done peek from live sessions (DoD 5). Only sample peeks were seen.
 - The "Show Alerts" switch in the right-click menu (DoD 7), Reduce Motion (DoD 8) and VoiceOver.
-- The 10 s refresh of counts while the card stays pinned open (DoD 2). The open card itself was later seen on the real screen with "dyland 19 changed"; two earlier screenshots had shown it closed, most likely dismissed by a click elsewhere.
+- The 10 s refresh of counts while the card stays pinned open (DoD 2). The open card itself was later seen on the real screen with "tiny-crew 19 changed"; two earlier screenshots had shown it closed, most likely dismissed by a click elsewhere.
 - In a full-screen Space, 3 of about 60 screenshots showed the notch band with nothing of the island drawn, while the window server listed its window as on screen. The next screenshot showed it again. Cause unknown; not known whether it predates v1.1.
 - Whether a click passes through to a menu bar icon beside a widened ear.
 
 ## 11. Menu bar overflow: spike, not built
 
-Asked 2026-12-25: list the menu bar icons that do not fit and open them from Dyland.
+Asked 2026-12-25: list the menu bar icons that do not fit and open them from Tiny Crew.
 
 - Hiding or rearranging other apps' icons is out: no public API, Ice has open "stopped working" reports on macOS 27, and Hidden Bar's README says macOS 27.4 blocks it (a private entitlement, consolelabs/hidden issue 646).
 - Read-only spike on macOS 27.4 (Accessibility API, scripts kept outside the repository):
@@ -676,9 +676,9 @@ Status: built 2026-12-25. The user said "continue" after the design was presente
 | :--- | :--- | :--- | :--- |
 | Attention needed | None | Each time | Some |
 | Depends on | Working state being right | Nothing | Both |
-| Verdict | Uses what only Dyland knows | Duplicates existing tools | More settings for little gain |
+| Verdict | Uses what only Tiny Crew knows | Duplicates existing tools | More settings for little gain |
 
-**Rule** (`DylandCore/KeepAwake.swift`, pure, tested)
+**Rule** (`TinyCrewCore/KeepAwake.swift`, pure, tested)
 
 - Switch: "Keep Awake While Agents Work" in the right-click menu, off by default, in `UserDefaults`.
 - Hold while any session is Working. Live does not count (an idle `aider` would block sleep all day) and Input does not count (the agent is stopped until the user returns).
@@ -687,8 +687,8 @@ Status: built 2026-12-25. The user said "continue" after the design was presente
 
 **Mechanism**
 
-- `ProcessInfo.beginActivity(.idleSystemSleepDisabled)`. It shows in `pmset -g assertions` as `PreventUserIdleSystemSleep`. Only idle system sleep is blocked: the display still sleeps and closing the lid still sleeps the Mac. macOS drops it when Dyland exits.
-- While the switch is on, session polling continues with the display asleep or absent (metrics and the runner still stop). Without that, Dyland would never see the agent finish and would hold the Mac awake for ever. This is the one exception to "no work while out of sight".
+- `ProcessInfo.beginActivity(.idleSystemSleepDisabled)`. It shows in `pmset -g assertions` as `PreventUserIdleSystemSleep`. Only idle system sleep is blocked: the display still sleeps and closing the lid still sleeps the Mac. macOS drops it when Tiny Crew exits.
+- While the switch is on, session polling continues with the display asleep or absent (metrics and the runner still stop). Without that, Tiny Crew would never see the agent finish and would hold the Mac awake for ever. This is the one exception to "no work while out of sight".
 
 **Surface**
 
@@ -701,10 +701,10 @@ Status: built 2026-12-25. The user said "continue" after the design was presente
 | Check | Result |
 | :--- | :--- |
 | `swift test` | 82 tests pass; 4 cover the rule (linger, resume, off, battery floor) |
-| Battery floor, live | With the switch on, 4 sessions working and the battery at 16%, Dyland held no assertion |
+| Battery floor, live | With the switch on, 4 sessions working and the battery at 16%, Tiny Crew held no assertion |
 | The API | A separate script making the same call showed `PreventUserIdleSystemSleep` and released it |
 
-| The hold, live | On the charger with the switch on and 3 sessions working: `pmset -g assertions` listed Dyland with `PreventUserIdleSystemSleep`, the header showed the mark, and the assertion was gone after quitting |
+| The hold, live | On the charger with the switch on and 3 sessions working: `pmset -g assertions` listed Tiny Crew with `PreventUserIdleSystemSleep`, the header showed the mark, and the assertion was gone after quitting |
 | Budget | Release build, collapsed, switch off, 30 s: 0.23 s of CPU (0.77%), 16 MB |
 
 Needs a person: the release 2 minutes after the agent stops, the behaviour with the display asleep, and the menu switch itself (the tests above set the switch from the command line with `-keepAwake YES`).
@@ -759,7 +759,7 @@ Status: built 2026-12-25.
 | Cost | Two system notifications, no polling | A timer | Same as 1 |
 | Verdict | Says something only when there is something to say | Section 8 already cut these readouts | A second kind of row competes with sessions |
 
-**Rule** (`DylandCore/Strain.swift`, pure, tested)
+**Rule** (`TinyCrewCore/Strain.swift`, pure, tested)
 
 - Hot: `ProcessInfo.thermalState` is serious or critical, the levels at which macOS reduces performance.
 - Memory low: the kernel's `kern.memorystatus_vm_pressure_level` is warning or critical. Changes arrive through a Dispatch memory pressure source.
@@ -800,8 +800,8 @@ Status: built 2026-12-25. The last item of the v1.1 roadmap.
 **Behaviour**
 
 - Right-click, Timer: 15, 25 or 45 Minutes, and Cancel Timer. Starting one replaces a running one. No pause, no custom length, not kept across a relaunch.
-- A timer is an end time on the wall clock (`DylandCore/Countdown.swift`), so it keeps time through sleep and needs no ticking of its own. One that runs out during sleep ends on wake.
-- When it runs out: the "Glass" system sound and a "Timer done" peek that always shows, even beside a session that needs input, because the user asked for it. This is the only sound Dyland makes.
+- A timer is an end time on the wall clock (`TinyCrewCore/Countdown.swift`), so it keeps time through sleep and needs no ticking of its own. One that runs out during sleep ends on wake.
+- When it runs out: the "Glass" system sound and a "Timer done" peek that always shows, even beside a session that needs input, because the user asked for it. This is the only sound Tiny Crew makes.
 
 **Surface**
 

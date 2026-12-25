@@ -39,9 +39,8 @@ if CommandLine.arguments.contains("--dump") {
 }
 
 // A second copy would draw a second island on top of the first.
-// "Dyland" is this app's earlier name.
-if ProcessScanner.scan(names: ["TinyCrew", "Dyland"]).count > 1 {
-    print("Tiny Crew (or Dyland, its earlier name) is already running")
+if ProcessScanner.scan(names: ["TinyCrew"]).count > 1 {
+    print("Tiny Crew is already running")
     exit(0)
 }
 
