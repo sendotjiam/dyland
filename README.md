@@ -13,7 +13,7 @@ Every AI coding agent running on your Mac, one glance away, with CPU and GPU loa
 
 <br>
 
-<img src="docs/expanded.png" width="416" alt="Dyland open: six agent sessions with repository, branch, state and running time, above CPU and GPU readouts">
+<img src="docs/demo.gif" width="480" alt="Dyland opening on hover: six agent sessions with repository, branch, state and running time, above CPU and GPU readouts, then closing when the pointer leaves">
 
 </div>
 
@@ -32,14 +32,26 @@ Every AI coding agent running on your Mac, one glance away, with CPU and GPU loa
 Works with Claude Code, Codex, Orca, gemini, opencode, aider and cursor-agent. It appears only
 on a display with a notch.
 
-## Run
+## Install
+
+Download `Dyland.app.zip` from the [latest release](https://github.com/sendotjiam/dyland/releases/latest),
+unzip it and move `Dyland.app` to Applications. It needs a Mac with a notch (Apple silicon) and macOS 14 or later.
+
+The app is not notarised, so macOS blocks the first launch. Clear the download flag once, then open it:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Dyland.app
+open /Applications/Dyland.app
+```
+
+## Build from source
 
 Requires macOS 14 or later and the Swift toolchain (Xcode).
 
 ```sh
 swift run Dyland              # start the island
 swift run Dyland --expanded   # start with the card pinned open
-swift run Dyland --demo       # show made-up sessions (used for the screenshots above)
+swift run Dyland --demo       # show made-up sessions (used for the recording above)
 swift run Dyland --dump       # print the sessions and load once, then exit
 swift test
 ```
