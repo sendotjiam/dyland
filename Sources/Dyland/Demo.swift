@@ -8,9 +8,13 @@ struct DemoProvider: SessionProvider {
         let now = Date()
         func row(_ id: Int, _ agent: AgentKind, _ state: SessionState, _ repo: String, _ branch: String,
                  _ title: String, minutes: Double) -> AgentSession {
-            AgentSession(id: "demo:\(id)", agent: agent, state: state, title: title,
-                         startedAt: now.addingTimeInterval(-minutes * 60), updatedAt: now,
-                         repo: repo, branch: branch)
+            var session = AgentSession(id: "demo:\(id)", agent: agent, state: state, title: title,
+                                       startedAt: now.addingTimeInterval(-minutes * 60), updatedAt: now,
+                                       repo: repo, branch: branch)
+            // Some rows carry work left behind, some none.
+            session.changed = [4, 11, 0, 0, 2, 0][id - 1]
+            session.ahead = [nil, 3, 0, nil, nil, 1][id - 1]
+            return session
         }
         return [
             row(1, .claudeCode, .needsInput, "atlas-api", "fix/token-refresh", "Allow running the migration?", minutes: 12),

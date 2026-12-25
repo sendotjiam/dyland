@@ -7,7 +7,23 @@ import SwiftUI
 final class IslandModel {
     var notch = CGSize(width: 185, height: 32)
     var isExpanded = false
-    var rightEarShown = false
+    /// Width of the ear right of the notch: 0 with no sessions, wider while a peek shows.
+    var rightEar: CGFloat = 0
+    /// The peek showing in the right ear, if any.
+    var peek: Peek?
+    /// True while Dyland is holding the Mac awake for a working agent.
+    var holdingAwake = false
+    /// The running timer, if one was started.
+    var countdown: Countdown?
+    /// Heat and memory pressure, as the system reports them.
+    var strain = SystemStrain()
+    /// Ports that local development servers are listening on, lowest first.
+    var ports: [Int] = []
+
+    /// Height of everything below the session list in the open card.
+    var footerHeight: CGFloat {
+        IslandLayout.footerHeight + (ports.isEmpty ? 0 : IslandLayout.portStripHeight)
+    }
     /// Left edge of the panel, relative to the notch. The island is drawn at its
     /// notch-relative position minus this, so it stays put when the panel is resized.
     var panelMinX: CGFloat = -IslandLayout.leftEar
@@ -24,6 +40,7 @@ struct IslandView: View {
     let metrics: MetricsStore
     let onBandClick: () -> Void
     let onSelect: (AgentSession) -> Void
+    let onOpenPort: (Int) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,8 +50,8 @@ struct IslandView: View {
         let sessions = store.sessions
         let shape = expanded
             ? IslandLayout.expanded(notch: model.notch, sessionCount: sessions.count,
-                                    footer: IslandLayout.footerHeight)
-            : IslandLayout.collapsed(notch: model.notch, rightEarShown: model.rightEarShown)
+                                    footer: model.footerHeight)
+            : IslandLayout.collapsed(notch: model.notch, rightEar: model.rightEar)
         let outline = IslandShape(radius: expanded ? 16 : 10)
 
         VStack(spacing: 0) {
@@ -45,6 +62,10 @@ struct IslandView: View {
             }
             if expanded {
                 if sessions.isEmpty { Color.clear.frame(height: IslandLayout.emptySpacer) }
+                if !model.ports.isEmpty {
+                    PortStrip(ports: model.ports, pointer: model.pointer, onOpen: onOpenPort)
+                        .transition(.opacity)
+                }
                 MetricsView(metrics: metrics)
                     .transition(.opacity)
             }
@@ -66,6 +87,7 @@ struct IslandView: View {
         // Width of the strip right of the notch. Both labels are pinned to it, so the
         // wider one cannot push the other out of place.
         let zone = max(0, shape.maxX - model.notch.width)
+        let peek = expanded ? nil : model.peek
         return HStack(spacing: 0) {
             // Left of the notch: the runner, 8 pt clear of the notch whether open or closed.
             // With Reduce Motion on, the CPU load as a number takes its place.
@@ -82,32 +104,71 @@ struct IslandView: View {
             }
             .padding(.trailing, 8)
             .frame(width: -shape.minX, alignment: .trailing)
+            // In the open card's left wing: one amber word while the Mac is throttling for
+            // heat or short of memory. Nothing at all when it is neither.
+            .overlay(alignment: .leading) {
+                if expanded, let countdown = model.countdown {
+                    // A timer the user set takes the wing; a strain word still has its peek.
+                    TimerLabel(countdown: countdown, clock: true)
+                        .padding(.leading, 14)
+                        .transition(.opacity)
+                } else if expanded, let word = model.strain.word {
+                    Text(word)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(SessionState.needsInput.color)
+                        .fixedSize()
+                        .padding(.leading, 14)
+                        .transition(.opacity)
+                }
+            }
             .accessibilityHidden(true)
             // The notch itself: nothing drawn here can be seen.
             Color.clear.frame(width: model.notch.width)
             ZStack {
-                HStack(spacing: 5) {
-                    if let state = SessionPresentation.rollup(sessions) {
-                        StateGlyph(state: state)
+                HStack(spacing: Self.peekGap) {
+                    // A session waiting on the user keeps its mark; a peek is added after it.
+                    if !sessions.isEmpty, peek == nil || Self.peekIsAppended(peek, to: sessions) {
+                        HStack(spacing: 5) {
+                            if let state = SessionPresentation.rollup(sessions) {
+                                StateGlyph(state: state)
+                            }
+                            Text(SessionPresentation.countLabel(sessions.count))
+                                .font(.system(size: 12, weight: .semibold))
+                                .monospacedDigit()
+                                .tracking(-0.1)
+                                .foregroundStyle(Tokens.textPrimary)
+                        }
+                        .fixedSize()
                     }
-                    Text(SessionPresentation.countLabel(sessions.count))
-                        .font(.system(size: 12, weight: .semibold))
-                        .monospacedDigit()
-                        .tracking(-0.1)
-                        .foregroundStyle(Tokens.textPrimary)
+                    if let peek {
+                        PeekLabel(peek: peek)
+                            .id(peek)
+                            .transition(peekTransition)
+                    } else if sessions.isEmpty, let countdown = model.countdown {
+                        // Sessions come first: the timer has the ear only when there are none.
+                        TimerLabel(countdown: countdown)
+                    }
+                }
+                .padding(.leading, IslandLayout.earLead)
+                .padding(.trailing, IslandLayout.earTrail)
+                .frame(width: zone, alignment: .leading)
+                .opacity(expanded ? 0 : 1)
+
+                HStack(spacing: 6) {
+                    if model.holdingAwake {
+                        // Steps back when the summary is asking for the user.
+                        HoldMark()
+                            .foregroundStyle(SessionPresentation.rollup(sessions) == .needsInput
+                                ? Tokens.textTertiary : Tokens.textSecondary)
+                    }
+                    Text(SessionPresentation.summary(sessions))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Tokens.textTertiary)
                 }
                 .fixedSize()
-                .padding(.leading, 8)
-                .frame(width: zone, alignment: .leading)
-                .opacity(expanded || sessions.isEmpty ? 0 : 1)
-
-                Text(SessionPresentation.summary(sessions))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Tokens.textTertiary)
-                    .fixedSize()
-                    .padding(.trailing, 14)
-                    .frame(width: zone, alignment: .trailing)
-                    .opacity(expanded ? 1 : 0)
+                .padding(.trailing, 14)
+                .frame(width: zone, alignment: .trailing)
+                .opacity(expanded ? 1 : 0)
             }
             .frame(width: zone)
             .clipped()
@@ -116,8 +177,26 @@ struct IslandView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onBandClick)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Dyland, " + SessionPresentation.summary(sessions))
+        .accessibilityLabel("Dyland, " + SessionPresentation.summary(sessions)
+            + (model.holdingAwake ? ", keeping the Mac awake" : "")
+            + (model.strain.spoken.map { ". " + $0 } ?? ""))
         .accessibilityAddTraits(.isButton)
+    }
+
+    static let peekGap: CGFloat = 8
+
+    /// True when the peek sits after the session mark and count, not in their place.
+    static func peekIsAppended(_ peek: Peek?, to sessions: [AgentSession]) -> Bool {
+        guard let peek else { return false }
+        return peek.kind != .needsInput && SessionPresentation.rollup(sessions) == .needsInput
+    }
+
+    /// A peek comes out from behind the notch and goes back the same way.
+    private var peekTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity.animation(.easeOut(duration: 0.15)) }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: -6)).animation(.easeOut(duration: 0.16).delay(0.045)),
+            removal: .opacity.combined(with: .offset(x: -4)).animation(.easeIn(duration: 0.11)))
     }
 
     private func list(_ sessions: [AgentSession]) -> some View {
@@ -139,6 +218,18 @@ struct IslandView: View {
             .padding(.bottom, IslandLayout.listBottom)
             .padding(.horizontal, IslandLayout.listSide)
         }
+    }
+}
+
+/// Shown in the open card's header while the Mac is being held awake: a ring around a dot,
+/// in the stroke of the idle ring. No cup, no colour: it is a fact, not a request.
+struct HoldMark: View {
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(lineWidth: 1.25)
+            Circle().frame(width: 2.5, height: 2.5)
+        }
+        .frame(width: 8, height: 8)
     }
 }
 

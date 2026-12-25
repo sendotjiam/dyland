@@ -76,12 +76,16 @@ public final class SessionStore {
     public var freezeOrder = false
 
     private let sources: [Source]
-    private let gitInfo: @Sendable (String) async -> GitInfo?
+    /// While the card is open, pending work is looked up again once it is this old, in seconds.
+    static let openGitMaxAge: TimeInterval = 10
+
+    /// Git facts for a directory. The second argument is the oldest answer that will do, nil for any.
+    private let gitInfo: @Sendable (String, TimeInterval?) async -> GitInfo?
     private var latest: [[AgentSession]]
     private var tasks: [Task<Void, Never>] = []
     private var isExpanded = false
 
-    public init(sources: [Source], gitInfo: @escaping @Sendable (String) async -> GitInfo?) {
+    public init(sources: [Source], gitInfo: @escaping @Sendable (String, TimeInterval?) async -> GitInfo?) {
         self.sources = sources
         self.gitInfo = gitInfo
         self.latest = Array(repeating: [], count: sources.count)
@@ -128,10 +132,13 @@ public final class SessionStore {
 
     private func publish() async {
         var merged = SessionMerge.merge(latest, now: Date())
-        for index in merged.indices where merged[index].repo == nil || merged[index].branch == nil {
-            guard let cwd = merged[index].cwd, let info = await gitInfo(cwd) else { continue }
+        let maxAge = isExpanded ? Self.openGitMaxAge : nil
+        for index in merged.indices {
+            guard let cwd = merged[index].cwd, let info = await gitInfo(cwd, maxAge) else { continue }
             merged[index].repo = merged[index].repo ?? info.repoName
             merged[index].branch = merged[index].branch ?? info.branch
+            merged[index].changed = info.changed
+            merged[index].ahead = info.ahead
         }
         if freezeOrder {
             let fresh = Dictionary(uniqueKeysWithValues: merged.map { ($0.id, $0) })
