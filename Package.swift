@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "Dyland",
+    name: "TinyCrew",
     platforms: [.macOS(.v14)],
     targets: [
         // Pure logic: session discovery, metrics maths. No AppKit.
-        .target(name: "DylandCore"),
+        .target(name: "TinyCrewCore"),
         // The notch island app.
-        .executableTarget(name: "Dyland", dependencies: ["DylandCore"]),
+        .executableTarget(name: "TinyCrew", dependencies: ["TinyCrewCore"]),
         .testTarget(
-            name: "DylandCoreTests",
-            dependencies: ["DylandCore"],
+            name: "TinyCrewCoreTests",
+            dependencies: ["TinyCrewCore"],
             resources: [.copy("Fixtures")]
         ),
     ]
