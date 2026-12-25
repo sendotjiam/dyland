@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DylandCore {
-    public static let version = "0.1.0"
+    public static let version = "0.2.0"
 }
 
 enum Shell {
