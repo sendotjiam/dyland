@@ -73,8 +73,10 @@ struct IslandView: View {
         .frame(width: shape.width, height: shape.height, alignment: .top)
         .background(Tokens.island)
         .clipShape(outline)
+        // The open card has a rim to part it from dark windows. Collapsed, the island should
+        // read as the notch itself, so it has one only with Increase Contrast on.
         .overlay(IslandShape(radius: outline.radius, open: true)
-            .stroke(contrast == .increased ? Tokens.rimHighContrast : Tokens.rim, lineWidth: 1))
+            .stroke(contrast == .increased ? Tokens.rimHighContrast : expanded ? Tokens.rim : .clear, lineWidth: 1))
         .shadow(color: .black.opacity(expanded ? 0.55 : 0), radius: expanded ? 16 : 0, y: expanded ? 8 : 0)
         .offset(x: shape.minX - model.panelMinX)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
