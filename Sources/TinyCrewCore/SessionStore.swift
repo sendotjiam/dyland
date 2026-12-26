@@ -8,7 +8,10 @@ public enum SessionMerge {
     ///   files. Orca exposes no pid, so the two are paired on agent and directory, most
     ///   recently updated first.
     /// - A finished Orca chat with no process behind it is hidden once it is `staleAfter` old.
-    public static func merge(_ lists: [[AgentSession]], now: Date, staleAfter: TimeInterval = 900) -> [AgentSession] {
+    /// - An idle session whose process is still running is hidden after `asleepAfter`: Claude.app
+    ///   keeps one process per chat for days. It shows again as soon as it is prompted.
+    public static func merge(_ lists: [[AgentSession]], now: Date, staleAfter: TimeInterval = 900,
+                             asleepAfter: TimeInterval = 3_600) -> [AgentSession] {
         var seen = Set<String>()
         let all = lists.joined().filter { seen.insert($0.id).inserted }
         let recency: (AgentSession) -> Date = { $0.updatedAt ?? $0.startedAt ?? .distantPast }
@@ -40,6 +43,8 @@ public enum SessionMerge {
         }
 
         unpaired.removeAll { $0.state == .idle && now.timeIntervalSince(recency($0)) > staleAfter }
+        // Without an update time there is no telling how long it has been idle, so it stays.
+        local.removeAll { $0.state == .idle && now.timeIntervalSince($0.updatedAt ?? now) > asleepAfter }
         return sorted(local + unpaired)
     }
 

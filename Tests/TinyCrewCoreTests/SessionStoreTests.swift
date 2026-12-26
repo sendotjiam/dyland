@@ -46,9 +46,9 @@ func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionSta
     }
 
     @Test func twoChatsInOneWorktreePairByMostRecent() {
-        let older = session("claude:old", cwd: "/code/alpha", pid: 1, started: 1_000, updated: 5_000)
+        let older = session("claude:old", cwd: "/code/alpha", pid: 1, started: 1_000, updated: 8_000)
         let newer = session("claude:new", cwd: "/code/alpha", pid: 2, started: 2_000, updated: 9_000)
-        let orcaOld = session("orca:o", cwd: "/code/alpha", updated: 5_100, orca: "o")
+        let orcaOld = session("orca:o", cwd: "/code/alpha", updated: 8_100, orca: "o")
         let orcaNew = session("orca:n", cwd: "/code/alpha", updated: 9_100, orca: "n")
         let merged = SessionMerge.merge([[older, newer], [orcaOld, orcaNew]], now: now)
         #expect(merged.count == 2)
@@ -60,9 +60,33 @@ func session(_ id: String, _ agent: AgentKind = .claudeCode, _ state: SessionSta
         let recent = session("orca:r", .antigravity, .idle, updated: 10_000 - 60, orca: "r")
         let stale = session("orca:s", .antigravity, .idle, updated: 10_000 - 3_600, orca: "s")
         let staleButWaiting = session("orca:w", .codex, .needsInput, updated: 10_000 - 3_600, orca: "w")
-        let idleWithProcess = session("claude:1", .claudeCode, .idle, cwd: "/x", pid: 5, updated: 10_000 - 3_600)
+        let idleWithProcess = session("claude:1", .claudeCode, .idle, cwd: "/x", pid: 5, updated: 10_000 - 1_800)
         let ids = SessionMerge.merge([[recent, stale, staleButWaiting, idleWithProcess]], now: now).map(\.id)
         #expect(Set(ids) == ["orca:r", "orca:w", "claude:1"])
+    }
+
+    @Test func sessionsIdleForOverAnHourAreHiddenUntilTheyWake() {
+        func ids(_ state: SessionState, idleFor age: TimeInterval) -> [String] {
+            let local = session("claude:1", .claudeCode, state, cwd: "/x", pid: 5, started: 1, updated: 10_000 - age)
+            return SessionMerge.merge([[local]], now: now).map(\.id)
+        }
+        #expect(ids(.idle, idleFor: 3_600) == ["claude:1"])
+        #expect(ids(.idle, idleFor: 3_601).isEmpty)
+        for state in [SessionState.needsInput, .working, .live] {
+            #expect(ids(state, idleFor: 9_000) == ["claude:1"])
+        }
+        #expect(ids(.working, idleFor: 0) == ["claude:1"])
+        // Started long ago, but nothing says how long it has been idle.
+        let undated = session("claude:2", pid: 6, started: 1)
+        #expect(SessionMerge.merge([[undated]], now: now).count == 1)
+    }
+
+    @Test func aLongIdleSessionTakesItsOrcaRowWithIt() {
+        let local = session("claude:1", cwd: "/x", pid: 5, updated: 10_000 - 7_200)
+        let done = session("orca:a", cwd: "/x", updated: 10_000 - 7_200, orca: "a")
+        let waiting = session("orca:a", .claudeCode, .needsInput, cwd: "/x", updated: 10_000 - 7_200, orca: "a")
+        #expect(SessionMerge.merge([[local], [done]], now: now).isEmpty)
+        #expect(SessionMerge.merge([[local], [waiting]], now: now).map(\.state) == [.needsInput])
     }
 
     @Test func sortsByStateThenNewest() {

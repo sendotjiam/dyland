@@ -120,6 +120,8 @@ Limits:
 
 - "Needs input" is known only for sessions Orca hosts.
 - The last four agents report no state, so they show as Live.
+- A session idle for over an hour is hidden, even if its process is still running (15 minutes
+  for an Orca chat with no process). It comes back when you prompt it.
 - Sessions inside GUI apps that Orca does not host (Antigravity, the Cursor IDE) are not shown.
 - A click on an Orca session opens its worktree, not the specific chat inside it.
 - An agent started through a wrapper script can take up to 30 s to appear.
