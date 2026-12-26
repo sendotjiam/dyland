@@ -301,7 +301,7 @@ No quiet window is needed: every tier 1 source reports state explicitly (section
 | `surface.island` | `#000000`, opaque in light and dark mode, no vibrancy |
 | `surface.rowHover` / `rowPressed` | white 8% / 14% |
 | `surface.badge` | white 9%, 0.5 pt inner stroke white 15% |
-| `border.rim` | white 12% (26% with Increase Contrast), on left, bottom and right edges only |
+| `border.rim` | white 12% (26% with Increase Contrast), on left, bottom and right edges only; open card only, unless Increase Contrast is on |
 | `border.divider` | white 8% |
 | `text.primary` / `secondary` / `tertiary` | white 100% / 64% / 46% |
 | `metric.sparkline` | 1.25 pt stroke white 78%, area fill white 14% fading to 0; `#FFB340` at 85% or more |
